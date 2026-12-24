@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ศึกราชันย์เวทมนต์ — นักเรียน</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  html,body{margin:0;height:100%;background:#040814;overflow:hidden;touch-action:manipulation}
+  body{font-size:min(4.3vw,2.25vh)}
+  #bg{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:.7em;padding:max(.8em,env(safe-area-inset-top)) .9em max(.8em,env(safe-area-inset-bottom));overflow:auto}
+  #cv{position:fixed;inset:0;margin:auto;touch-action:none;display:none}
+  .grow{flex:1}.full{width:100%;max-width:26em}
+  .field{display:flex;flex-direction:column;gap:.3em;align-items:center}
+  .field input{width:100%;text-align:center;font-size:1.4em}
+  .classes{display:grid;grid-template-columns:1fr 1fr;gap:.9em;width:100%;max-width:26em}
+  .card{background:linear-gradient(180deg,#24154af0,#0e0720f4);border:3px solid #5a3a8a;box-shadow:0 0 0 3px #07040f;display:flex;flex-direction:column;align-items:center;padding:.3em;cursor:pointer;font:inherit;color:#fff;min-width:0}
+  .card.sel{border-color:#ffd97a;box-shadow:0 0 0 3px #07040f,0 0 22px var(--c),inset 0 0 26px var(--c)}
+  .card .pic{width:66%}
+  .info{width:100%;max-width:26em;text-align:center;font-weight:700;line-height:1.5}
+  .stat{display:flex;align-items:center;gap:.5em;font-size:.85em}.stat span{width:5em;text-align:right}
+  .stat i{display:inline-block;width:1.5em;height:.6em;margin-right:3px;background:#2c1c4a}.stat i.on{background:var(--c);box-shadow:0 0 6px var(--c)}
+  .hero{width:min(62%,13em)}
+  .qtext{font-weight:700;font-size:1.25em;text-align:center;line-height:1.45}
+  .choices{display:flex;flex-direction:column;gap:.95em;width:100%;max-width:26em}
+  .timer{width:100%;max-width:26em;height:.7em;background:#000a;flex:none}.timer div{height:100%;background:linear-gradient(90deg,#ff5a26,#ffd65a)}
+  .power{width:100%;max-width:26em;height:1.6em;border:3px solid #c88a2a;background:#05020c;position:relative;flex:none}.power div{height:100%;background:repeating-linear-gradient(115deg,#35d089 0 10px,#7affc0 10px 16px)}
+  .power b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-shadow:0 0 4px #000,0 0 4px #000}
+  .panel>.px{display:flex}
+  .big1{font-size:3em}.mid{font-size:1.7em}
+</style>
+</head>
+<body class="ui">
+<canvas id="bg" width="360" height="640"></canvas>
+<div id="app"></div>
+<canvas id="cv" width="720" height="1280"></canvas>
+<script src="assets.js"></script>
+<script src="skills.js"></script>
+<script src="net.js"></script>
+<script src="ui.js"></script>
+<script src="scene.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

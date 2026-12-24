@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>ศึกราชันย์เวทมนต์</title>
+<style>
+  :root{--gold:#ffd97a;--ink:#040814}
+  html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;font-family:'Leelawadee UI',Tahoma,sans-serif;color:#f6ecff;touch-action:none;user-select:none}
+  #wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden}
+  canvas{display:block;width:100%;height:100%;image-rendering:auto}
+  .hud{position:absolute;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:2px 0 var(--ink),-2px 0 var(--ink),0 2px var(--ink),0 -2px var(--ink);font-weight:700;white-space:nowrap}
+  #name{bottom:.6%;font-size:clamp(11px,2.3vmin,22px);color:var(--gold);letter-spacing:.12em}
+  #msg{top:7.5%;z-index:2;font-size:clamp(14px,3.6vmin,36px);color:var(--gold)}
+  #bar{position:absolute;left:50%;transform:translateX(-50%);top:.8%;width:40%;height:5%;background:var(--ink);box-shadow:0 0 0 2px var(--gold);opacity:0}
+  #fill{height:100%;width:100%}
+  #sec{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:clamp(10px,2.4vmin,22px);text-shadow:0 0 3px #000,0 0 3px #000}
+  #btns{position:fixed;right:8px;bottom:8px;display:flex;gap:4px;flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:98vw;opacity:.82;z-index:5}
+  button{font:700 11px 'Leelawadee UI',Tahoma,sans-serif;background:#2a0d46;color:#fff;border:2px solid var(--gold);padding:4px 7px;cursor:pointer}
+  #joy{position:fixed;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;border:3px solid #ffd97a99;background:#ffffff14}
+  #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#ffd97acc}
+  #title{position:fixed;left:0;right:0;bottom:3%;z-index:4;line-height:1;text-align:center;font-weight:700;font-size:clamp(24px,5.4vw,70px);color:var(--gold);text-shadow:3px 0 var(--ink),-3px 0 var(--ink),0 3px var(--ink),0 -3px var(--ink),0 0 28px #ff5a1a;opacity:0;transform:scale(1.25);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+  #title small{display:block;font-size:.34em;letter-spacing:.6em;color:#ff9a60}
+  #title.show{opacity:1;transform:none}
+  #title.end{bottom:auto;top:4%}
+  #title.end small,#title.end div{letter-spacing:normal}
+  #btns button:disabled { opacity: .35; cursor: default; }
+</style>
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="flow.css">
+</head>
+<body>
+<div id="flow" class="ui s-home"><canvas id="fbg" width="1280" height="720"></canvas><div id="fui"></div><div id="fhud"></div><div id="fcorner"></div></div>
+<div id="wrap">
+  <canvas id="c" width="1280" height="720"></canvas>
+  <div id="name" class="hud"></div>
+  <div id="msg" class="hud"></div>
+  <div id="bar"><div id="fill"></div><div id="sec"></div></div>
+</div>
+<div id="title"><div id="t1"></div><div id="t2"></div></div>
+<div id="btns">
+  <button id="intro"></button>
+  <button id="full"></button>
+  <button id="cast"></button>
+  <button id="counter"></button>
+  <button id="phase"></button>
+  <button id="time"></button>
+  <button id="help"></button>
+  <button id="win"></button>
+  <button id="lose"></button>
+  <button id="reset"></button>
+  <button id="snd"></button>
+</div>
+<div id="joy"><div id="knob"></div></div>
+<div id="load" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#040814;color:#ffd97a;font:700 22px 'Leelawadee UI',Tahoma;z-index:9"><div id="loadt"></div></div>
+<script src="questions.js"></script>
+<script src="qr.js"></script>
+<script src="net.js"></script>
+<script src="ui.js"></script>
+<script src="scene.js"></script>
+<script src="assets.js"></script>
+<script src="castle.js"></script>
+<script src="audio.js"></script>
+<script src="skills.js"></script>
+<script src="counter.js"></script>
+<script src="phase.js"></script>
+<script src="finale.js"></script>
+<script>pixText(document.getElementById("loadt"),"กำลังปลุกมังกร...",{size:18,k:1.5});loadArt().then(()=>{const e=document.createElement("script");e.src="game.js";e.onload=()=>{const f=document.createElement("script");f.src="flow.js";document.body.appendChild(f);};document.body.appendChild(e);}).catch(()=>{pixText(document.getElementById("loadt"),"โหลดภาพไม่สำเร็จ ลองรีเฟรชอีกครั้ง",{size:18});});</script>
+</body>
+</html>
