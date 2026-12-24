@@ -305,7 +305,7 @@ const FT = (() => {
   // ---------- ประกาศผล ----------
   function results(win) {
     const order = rank(), saved = alive(), total = mages.length, bad = Object.entries(wrong).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    pauseGame(); SND.hush(); $f('title').classList.remove('show', 'end'); endDrive(); st = { win }; music(win ? 'lobby' : 'theme');
+    pauseGame(); SND.hush(); $f('title').classList.remove('show', 'end'); endDrive(); st = { win }; gate.flash = 0; gate.strike = null; music(win ? 'lobby' : 'theme');
     const stand = (p, place) => h('div', { class: 'stand p' + place + ' rise', style: `animation-delay:${(4 - place) * 0.5}s` }, h('div', { class: 'who' }, p ? mageCard(p.cls, place === 1) : null), T(p ? p.name : '—', place === 1 ? 'gold' : 'white', 'font-size:1.5em'), T(p ? `${p.score} คะแนน` : '', 'violet'), h('div', { class: 'block' }, T(String(place), 'gold', 'font-size:2.8em')));
     show('results', T(win ? 'ชัยชนะ!' : 'ศึกนี้พ่ายแพ้', win ? 'gold' : 'red', 'font-size:3.2em', 'pop'), T(win ? `ผู้พิทักษ์ปราบมังกรห้าธาตุได้ เหลือรอด ${saved}/${total} คน` : `มังกรยังเหลือพลัง ${Math.round(S.boss || 0)}% ลองใหม่อีกครั้ง!`, 'white', 'font-size:1.2em'),
       order.length ? h('div', { class: 'podium' }, stand(order[1], 2), stand(order[0], 1), stand(order[2], 3)) : h('div', { class: 'panel', style: 'margin:2em' }, T('รอบนี้ไม่มีนักเรียนจริงเข้าร่วม จึงไม่มีอันดับ', 'white')),
@@ -359,6 +359,8 @@ const FT = (() => {
   Gate.warm(); if (!cfg.music && SND.on) SND.toggle();
   Net.open(room, 'host', onMsg).then((n) => { net = n; if (n.room && n.room !== room) { room = n.room; store('hostroom', room); } if (scene === 'lobby') toLobby(); });
   home(); $f('load') && $f('load').remove();
+  // กันเผลอรีเฟรชหรือปิดจอครูกลางเกม
+  addEventListener('beforeunload', (e) => { if (['gather', 'punish', 'gate', 'cine', 'boss'].includes(scene)) { e.preventDefault(); e.returnValue = ''; } });
   // สำหรับทดสอบ: เดินเวลาเองโดยไม่พึ่งเฟรมของจอ
   function step(sec) { pauseGame(); const m0 = mute; for (let i = 0; i < sec * 10; i++) { tick(0.1); if ((scene === 'boss' || scene === 'cine') && !paused) { mute = true; for (let k = 0; k < 6; k++) update(1 / 60); mute = m0; } } if (scene === 'boss' || scene === 'cine') { guard(render); } drawBg(performance.now()); broadcast(); return { scene, b: st.b, mode: S.mode, boss: S.boss, phase: S.phase, round: st.round, alive: mages.filter((x) => x.hp > 0).length, n: mages.length, bar: Math.round(st.bar || 0), err: window.ERR || [] }; }
   return { step, cfg, players, home, settings, toLobby, onMsg, get st() { return st; }, get scene() { return scene; }, get drive() { return drive; } };

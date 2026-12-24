@@ -14,14 +14,15 @@
   const send = (msg) => net && net.send('host', msg);
   const hello = () => { if (joined && !kicked) send({ t: 'hello', name, cls }); };
 
+  const mark = (v) => { try { v ? sessionStorage.setItem('boss.joined', v) : sessionStorage.removeItem('boss.joined'); } catch {} };
   async function join() {
-    if (net) net.close(); S = null; me = null; got = 0;
+    mark(room); if (net) net.close(); S = null; me = null; got = 0;
     noRoom = offline = false; net = await Net.open(room, id, onMsg, (up, exists) => { const n = exists === false; if (n !== noRoom) { noRoom = n; if (!n) hello(); render(true); } }); offline = !!net.failed; joined = true; kicked = false; store('name', name); store('room', room); store('cls', String(cls)); setTimeout(hello, 250); setTimeout(hello, 1200); render(true);
     try { await navigator.wakeLock.request('screen'); } catch {}
   }
   function onMsg(from, d) {
     if (from !== 'host') return;
-    if (d.t === 'kick') { kicked = true; joined = false; render(true); return; }
+    if (d.t === 'kick') { mark(''); kicked = true; joined = false; render(true); return; }
     if (d.t === 'me') { me = d; meAt = performance.now(); return; }
     if (d.t !== 's') return; S = d; got = performance.now();
     if (d.g && me && d.m && d.m[me.mi]) { const h2 = d.m[me.mi][3]; if (h2 < hp) { hurtT = 0.7; vib(200); } hp = h2; }
@@ -75,7 +76,7 @@
       const same = v === view; key = k; view = v;
       const dodge = v === 'dodge'; cv.style.display = dodge ? 'block' : 'none'; app.style.display = dodge ? 'none' : 'flex'; if (!dodge) joy.x = joy.y = 0;
       if (!dodge) {
-        const kids = v === 'join' ? joinScreen() : v === 'wait' ? [h('div', { class: 'grow' }), T(offline ? 'ต่อเน็ตไม่ได้' : noRoom ? 'ไม่พบห้องนี้' : 'กำลังเชื่อมต่อ...', offline || noRoom ? 'red' : 'white', 'font-size:1.8em'), h('div', { class: 'info' }, offline ? 'ตรวจอินเทอร์เน็ต แล้วรีเฟรชหน้านี้' : noRoom ? 'ตรวจรหัส ' + room + ' กับจอใหญ่อีกครั้ง' : 'รอสัญญาณจากจอใหญ่ ห้อง ' + room), btn('เปลี่ยนรหัสห้อง', () => { joined = false; render(true); }), h('div', { class: 'grow' })]
+        const kids = v === 'join' ? joinScreen() : v === 'wait' ? [h('div', { class: 'grow' }), T(offline ? 'ต่อเน็ตไม่ได้' : noRoom ? 'ไม่พบห้องนี้' : 'กำลังเชื่อมต่อ...', offline || noRoom ? 'red' : 'white', 'font-size:1.8em'), h('div', { class: 'info' }, offline ? 'ตรวจอินเทอร์เน็ต แล้วรีเฟรชหน้านี้' : noRoom ? 'ตรวจรหัส ' + room + ' กับจอใหญ่อีกครั้ง' : 'รอสัญญาณจากจอใหญ่ ห้อง ' + room), btn('เปลี่ยนรหัสห้อง', () => { mark(''); joined = false; render(true); }), h('div', { class: 'grow' })]
           : v === 'lobby' ? lobbyScreen() : v === 'q' ? questionScreen(q) : v === 'results' ? resultScreen()
           : v === 'over' ? textScreen(S.drive.bar >= 100 ? 'พลังเต็มแล้ว!' : 'พลังยังไม่พอ', 'ดูบนจอ!', S.drive.bar >= 100 ? 'green' : 'red') : v === 'help' ? textScreen(S.drive.kind === 'fallen' ? 'เพื่อนกำลังตอบ' : 'เตรียมตอบ', S.drive.kind === 'fallen' ? 'ส่งใจให้เพื่อนที่ล้ม!' : 'คำถามกำลังมา', 'violet')
           : v === 'gather' ? textScreen('เตรียมรวมพลัง', 'ดูคำถามข้อต่อไป') : v === 'punish' ? textScreen('ดูบนจอ!', 'บางสิ่งกำลังโกรธ', 'red') : v === 'gate' || v === 'cine' ? textScreen('ดูบนจอ!', 'ประตูเปิดแล้ว...', 'fire')
@@ -87,6 +88,8 @@
     if (S) { const pw = document.getElementById('pw'), tm = document.getElementById('tm'); if (pw && S.drive) { pw.style.width = S.drive.bar + '%'; document.getElementById('pwt').textContent = (S.drive.kind === 'gather' ? 'พลังผนึก ' : S.drive.kind === 'counter' ? 'พลังสวนกลับ ' : 'คนที่ยืนได้ ') + S.drive.bar + '%'; } if (tm && q) tm.style.width = Math.max(0, q.left - (S.paused ? 0 : (performance.now() - meAt) / 1000)) / q.time * 100 + '%'; }
   }
   setInterval(() => render(false), 100);
+  // รีเฟรชหรือเผลอปิดแอปกลางเกม กลับเข้าห้องเดิมเองไม่ต้องกดใหม่
+  try { if (name && room && sessionStorage.getItem('boss.joined') === room) join(); } catch {}
 
   // ---------- จอเดินหลบ ----------
   const TXT = {};
