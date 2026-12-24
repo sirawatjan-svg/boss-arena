@@ -228,7 +228,7 @@ function bakeHole() {
 // ขนาดและตำแหน่งของหลุมตามจังหวะ
 function holeState() {
   const T = skClock(); if (T < 0.25 || S.skill !== 'void') return null; const W0 = S.warn, open = ease((T - 0.25) / 1.6), grow = clamp((T - 0.25) / (W0 - 0.25));
-  const mx = B.front.x, my = B.front.y + B.front.rise + 58; let r = (7 + 17 * open + 15 * grow) * (1 + 0.03 * Math.sin(S.t * 9)), a = 1;
+  const [mx, my] = dpt(B.front.x, B.front.y + B.front.rise + 58); let r = (7 + 17 * open + 15 * grow) * (1 + 0.03 * Math.sin(S.t * 9)), a = 1;
   if (S.mode === 'strike') { if (S.mt < SUCK) r = 39 + 15 * ease(S.mt / 0.35) + Math.sin(S.t * 26) * 1.8; else if (S.mt < NOVA) r = lerp(54, 3, ease((S.mt - SUCK) / (NOVA - SUCK))); else return { x: HOLE.x, y: HOLE.y, r: 0, a: 0, nova: (S.mt - NOVA) / 0.9, pow: 1 }; }
   return { x: lerp(mx, HOLE.x, open), y: lerp(my, HOLE.y, open), r, a, nova: -1, pow: S.mode === 'strike' ? 1 : grow };
 }

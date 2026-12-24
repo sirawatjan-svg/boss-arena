@@ -26,7 +26,7 @@ const Castle = (() => {
       archPath(q, R + 16); q.fillStyle = '#3b3070'; q.fill(); archPath(q, R + 10); q.fillStyle = '#0a0616'; q.fill(); archPath(q, R + 5); q.fillStyle = '#2a2250'; q.fill(); archPath(q, R); q.fillStyle = '#05020a'; q.fill();
       JEWEL.forEach((col, i) => { const x = AX + (i - 2) * 30, y = 14 + Math.abs(i - 2) * 7; poly(q, [[x, y - 9], [x + 6, y], [x, y + 9], [x - 6, y]], '#05030c'); poly(q, [[x, y - 6], [x + 4, y], [x, y + 6], [x - 4, y]], col); });
       // เงาด้านบนให้มังกรเด่นหน้าปราสาท
-      const g2 = q.createLinearGradient(0, -40, 0, 254); g2.addColorStop(0, 'rgba(3,2,12,0.34)'); g2.addColorStop(1, 'rgba(3,2,12,0.1)'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = g2; q.fillRect(X0, Y0, CW, 344); q.globalCompositeOperation = 'source-over';
+      const g2 = q.createLinearGradient(0, -40, 0, 254); g2.addColorStop(0, 'rgba(3,2,12,0.16)'); g2.addColorStop(1, 'rgba(3,2,12,0)'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = g2; q.fillRect(X0, Y0, CW, 344); q.globalCompositeOperation = 'source-over';
     });
   }
   function buildCourt() {   // พื้นลานหินหน้าประตู ไล่ขนาดตามระยะ

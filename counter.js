@@ -56,7 +56,7 @@ function counterStart() {
   S.safes = []; S.hz = []; S.fx = []; mages.forEach((m) => { m.ice = 0; m.goal = null; }); setMode('counter'); S.msg = 'รวมพลังสวนกลับ!'; sfx('charge', { g: 0.9 }); if (!mute) SND.duck(0.6, 3);
 }
 // ตำแหน่งหัวมังกร (0–3 หัวข้าง, 4 หัวหน้า)
-const headAt = (k) => (k === 4 ? [B.front.x, B.front.y + B.front.rise] : [B.heads[k].x, B.heads[k].y + B.heads[k].rise]);
+const headAt = (k) => (k === 4 ? dpt(B.front.x, B.front.y + B.front.rise) : dpt(B.heads[k].x, B.heads[k].y + B.heads[k].rise));
 function banner(el, text) { const d = document.createElement('div'), c = ELEM[el]; pixText(d, text, { size: 24, colors: ['#ffffff', c.l, c.m], drop: '#10040c' }); C.ban = { img: d.firstChild, el, t: 0 }; }
 function damage(share, x, y, colors) {
   let d = Math.max(1, Math.round(C.dmg * share)); d = Math.min(d, S.boss); S.boss -= d; C.total += d;
