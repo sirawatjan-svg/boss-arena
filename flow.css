@@ -126,3 +126,6 @@
 #flow.s-gather .gtop{margin-top:0}
 #flow.s-gather .qbox{width:62%;padding:.15em .8em;font-size:.78em;margin-bottom:0}
 #flow.s-gather .qbox>*:not(.alarm):not(:first-child){display:none}
+/* ตอนเงาจู่โจม ให้กล่องล่างเหลือแค่ป้ายเตือน ไม่บังแถวล่าง */
+#flow.s-gather .qbox:has(.alarm:not([hidden]))>*:not(.alarm){display:none}
+#flow.s-gather .qbox .alarm{font-size:1.25em;padding:.15em .6em}

@@ -8,7 +8,7 @@ const Rite = (() => {
   // ตำแหน่งยืน: แถวล่างเต็มก่อน แถวบนซ้อนเหลื่อมกัน
   function spot(i, n) {
     const cols = Math.max(8, Math.ceil(n / 4)), rows = Math.ceil(n / cols), row = Math.floor(i / cols), inRow = row === rows - 1 ? n - row * cols : cols, col = i - row * cols, gap = Math.min(76, 592 / cols);
-    return [CX + (col - (inRow - 1) / 2) * gap + (row % 2 ? gap * 0.22 : -gap * 0.22), 318 - (rows - 1 - row) * 34];
+    return [CX + (col - (inRow - 1) / 2) * gap + (row % 2 ? gap * 0.22 : -gap * 0.22), 310 - (rows - 1 - row) * 33];
   }
   function beam(q, now, x, y, col, k, phase, lite) {
     const wave = (u) => Math.sin(u * 11 - now * 14 + phase) * 4 * Math.sin(u * Math.PI);
