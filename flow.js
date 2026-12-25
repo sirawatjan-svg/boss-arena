@@ -246,7 +246,7 @@ const FT = (() => {
     show('gather', h('div', { class: 'gtop' }, T('รวมพลังผนึกประตู', 'gold', 'font-size:1.9em'), bar, h('div', { class: 'row tight' }, st.bars.time, st.bars.next)), h('div', { class: 'grow' }), st.box);
     gatherAsk();
   }
-  function gatherAsk() { drawDrive(st.box, 'หยิบมือถือ! ตอบคำถามของตัวเอง', 'ตอบถูก 3 ข้อติดกัน = ภารกิจพิเศษ · ได้เติมพลังเพิ่มและโล่ผู้พิทักษ์', false); st.dui.stars = h('div', { class: 'stars' }); st.box.append(st.dui.stars); startDrive('gather', cfg.gather, 100); }
+  function gatherAsk() { drawDrive(st.box, 'หยิบมือถือ! ตอบคำถามของตัวเอง', 'ตอบถูก 3 ข้อติดกัน = ภารกิจพิเศษ · ได้เติมพลังเพิ่มและโล่ผู้พิทักษ์', false); st.dui.stars = h('div', { class: 'stars' }); st.dui.wall = h('div', { class: 'wall' }); st.box.append(st.dui.wall, st.dui.stars); startDrive('gather', cfg.gather, 100); }
   function drawDrive(box, title, sub, own) {
     const ui2 = { count: h('div', { class: 'done' }), feed: h('div', { class: 'feed' }) };
     if (own) { ui2.fill = h('div', { class: 'powfill' }); ui2.txt = h('div', { class: 'powtxt' }); ui2.prog = h('div'); }
@@ -256,6 +256,11 @@ const FT = (() => {
   function updateDrive(countText) {
     const u = st.dui; if (!u || !drive) return; u.count.textContent = countText;
     if (u.fill) { u.fill.style.width = barPct() + '%'; u.prog.style.width = Math.max(0, 1 - drive.el / drive.time) * 100 + '%'; PX(u.txt, Math.floor(barPct()) + '%', 'white'); }
+    if (u.wall) {
+      // กระดานภารกิจ: ทุกคนเห็นชื่อตัวเองและความคืบหน้า 3 ดวง
+      const all = testing() ? [...players.values(), ...mages.filter((m) => !m.human)] : [...players.values()], k3 = all.map((a) => a.name + (a.streak % 3) + a.missions + (a.mini ? 1 : 0)).join();
+      if (u.wkey !== k3) { u.wkey = k3; u.wall.classList.toggle('many', all.length > 24); u.wall.replaceChildren(...all.map((a) => { const busy = a.mini || a.miniDue, n = busy ? 3 : a.streak % 3; return h('div', { class: 'cell' + (busy ? ' busy' : '') + (a.missions ? ' won' : '') }, h('span', {}, a.name), h('i', {}, '●'.repeat(n) + '○'.repeat(3 - n)), a.missions ? h('b', {}, '★' + a.missions) : null); })); }
+    }
     if (u.stars) { const top = [...players.values(), ...(testing() ? mages.filter((m) => !m.human) : [])].filter((a) => a.score > 0).sort((a, b) => b.score - a.score).slice(0, 3), k2 = top.map((a) => a.name + a.score + a.streak + a.missions).join(); if (u.skey !== k2) { u.skey = k2; u.stars.replaceChildren(...top.map((a, i) => h('div', { class: 'star s' + i }, h('b', {}, i + 1), h('span', {}, a.name), h('em', {}, a.score + (a.missions ? ' · ภารกิจ ' + a.missions : '') + (a.streak >= 2 ? ' · ติดกัน ' + a.streak : ''))))); } }
     const key = drive.names.join(); if (u.key !== key) { u.key = key; u.feed.replaceChildren(...drive.names.map((n) => h('span', { class: 'chip' }, '✓ ' + n))); }
   }

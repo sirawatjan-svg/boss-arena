@@ -86,3 +86,11 @@
 #flow.s-results .p1 .block{height:4.2em}#flow.s-results .p2 .block{height:3.1em}#flow.s-results .p3 .block{height:2.4em}
 #flow.s-results .stars{font-size:.82em;min-height:0;align-items:center}
 #flow.s-results .others{max-height:7em;font-size:.82em}#flow.s-results .missed{max-height:7em;font-size:.72em}
+/* กระดานภารกิจรายคน */
+.wall{display:grid;grid-template-columns:repeat(6,1fr);gap:.3em;font-size:.92em}
+.wall.many{grid-template-columns:repeat(8,1fr);font-size:.74em}
+.cell{display:flex;align-items:center;gap:.35em;justify-content:center;min-width:0;padding:.15em .3em;border:2px solid var(--line);background:#0007;font-weight:700}
+.cell span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cell i{font-style:normal;color:#ffd65a;letter-spacing:.08em;flex:none}.cell b{color:#9dffc8;flex:none}
+.cell.won{border-color:var(--gold)}.cell.busy{border-color:#35d089;box-shadow:0 0 10px #35d089}
+.qbox:has(.wall){width:min(78em,98%)}
+.wall.many .cell{flex-wrap:wrap;row-gap:0;column-gap:.35em;line-height:1.25}.wall.many .cell span{width:100%;text-align:center}
