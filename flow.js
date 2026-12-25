@@ -337,12 +337,13 @@ const FT = (() => {
   }
   function startBoss() { st = { ...st, b: 'wait', salvo: null, wait: 14, prep: 14, round: 0, time: 0, asking: false }; show('boss'); st.panel = h('div', { class: 'panel qbox boss' }); st.info = h('div', { class: 'binfo' }); st.count = h('div', { class: 'bcount' }); st.sec = h('div'); st.prepBox = h('div', { class: 'prep panel' }, T('เตรียมตัว!', 'gold', 'font-size:2.6em'), T('ลองขยับจอย แล้วหาชื่อตัวเองบนจอใหญ่', 'white', 'font-size:1.3em'), h('div', { class: 'preprow' }, h('div', { class: 'tip ok' }, T('วงเขียว = เข้าไปยืน', 'green')), h('div', { class: 'tip no' }, T('วงแดง = หนีออกมา', 'red')), h('div', { class: 'tip star' }, T('ตอบถูก 3 ข้อติด = ได้โล่', 'gold'))), st.sec); hud.replaceChildren(st.info, st.count, st.panel, st.prepBox); st.panel.hidden = true; }
   const alive = () => mages.filter((m) => m.hp > 0).length;
+  const loseAt = () => mages.length - Math.ceil(mages.length * 0.7);   // เหลือยืนเท่านี้หรือน้อยกว่า = แพ้
   function ask(kind, time, need, title, sub) { st.asking = true; st.panel.hidden = false; drawDrive(st.panel, title, sub, true); startDrive(kind, time, need); music(null); }
   const askCounter = () => { const need = Math.max(1, Math.ceil(cfg.pass * alive() * 1.5)); ask('counter', cfg.qTime + 10, need, 'สวนกลับ! ตอบบนมือถือของตัวเอง', 'หลอดเต็มก่อนหมดเวลา = ปล่อยท่าสวน'); };
   function closeAsk() { endDrive(); st.asking = false; st.panel.hidden = true; }
   function bossTick(dt) {
     st.time += dt;
-    PX(st.info, `รอบ ${Math.max(1, st.round)}` + (st.salvo && st.salvo.n > 1 ? ` · ท่า ${Math.max(1, st.salvo.i)}/${st.salvo.n}` : ''), 'gold'); PX(st.count, `ยืนอยู่ ${alive()}/${mages.length}`, alive() * 2 < mages.length ? 'red' : 'green');
+    PX(st.info, `รอบ ${Math.max(1, st.round)}` + (st.salvo && st.salvo.n > 1 ? ` · ท่า ${Math.max(1, st.salvo.i)}/${st.salvo.n}` : ''), 'gold'); PX(st.count, `ยืนอยู่ ${alive()}/${mages.length} · บอสชนะเมื่อเหลือ ${loseAt()}`, alive() - loseAt() <= Math.max(1, mages.length * 0.15) ? 'red' : 'white');
     if (finale()) { if (st.b !== 'finale') { st.b = 'finale'; closeAsk(); } else if (S.mt > (S.mode === 'win' ? WT.end : LT.end) + 1.5) results(S.mode === 'win'); return; }
     if (st.b === 'wait') {
       if (st.prep > 0) { st.prep -= dt; if (st.prep <= 0) { st.prepBox.remove(); fx('tick_last', { g: 0.5 }); } else PX(st.sec, 'มังกรจะโจมตีใน ' + Math.ceil(st.prep), 'fire'); }
@@ -363,7 +364,7 @@ const FT = (() => {
     }
     if (st.b === 'breath') {
       st.wait -= dt; if (st.wait > 0) return;
-      if (!alive()) { startFinale('lose'); return; }   // ล้มแล้วล้มเลย ชุบได้ด้วยธาตุแสงตอนสวนกลับเท่านั้น
+      if (alive() <= loseAt()) { startFinale('lose'); return; }   // ล้มถึง 70% บอสชนะ · ชุบได้ด้วยธาตุแสงตอนสวนกลับเท่านั้น
       st.b = 'ask'; askCounter();
       return;
     }
