@@ -304,6 +304,9 @@ const FT = (() => {
       if (a.got >= a.need) { st.atk = null; st.atkAt = st.el + 18; st.recoil = 1.6; st.bar = Math.min(100, st.bar + 3); st.alarm.className = 'alarm win'; st.alarm.firstChild.style.width = '100%'; st.alarm.lastChild.textContent = 'ปัดป้องสำเร็จ! ผนึกแกร่งขึ้น'; st.hideAt = st.el + 2.5; gate.flash = 0.35; fx('safe', { g: 1 }); fx('boom', { g: 0.6, rate: 1.4 }); }
       else if (a.t <= 0) { st.atk = null; st.atkAt = st.el + 20; st.cracks++; st.bar = Math.max(0, st.bar - 7); st.alarm.className = 'alarm lose'; st.alarm.lastChild.textContent = 'ผนึกร้าว! พลังหาย 7%'; st.hideAt = st.el + 2.5; gate.strike = { x: 320, t: 0, seed: st.cracks * 13 }; root.classList.remove('quake'); void root.offsetWidth; root.classList.add('quake'); fx('thunder', { g: 1 }); fx('roar_face', { g: 0.8 }); }
     } else if (st.hideAt && st.el > st.hideAt) { st.alarm.hidden = true; st.hideAt = 0; }
+    const from = st.mark ? MARKS[st.mark - 1].at * cfg.gather : 0, seg = m ? Math.max(0, Math.min(1, (st.el - from) / (m.at * cfg.gather - from))) : 0;
+    const grow = !m ? 0 : st.bar >= m.need ? 0.06 : Math.min(1, seg * (0.55 + 0.6 * (1 - st.bar / m.need)) + (late < 10 ? (10 - late) * 0.03 : 0));
+    st.hole = (st.hole || 0) + (grow - (st.hole || 0)) * Math.min(1, dt * 2);
     const want = a ? 1 - a.t / 10 * 0.6 : danger ? 0.75 : 0.12 + k * 0.3;
     st.threat += (want - st.threat) * Math.min(1, dt * 3); st.danger = danger;
     st.count = a && st.atk ? Math.ceil(a.t) : danger && late <= 10 && late > 0 ? Math.ceil(late) : 0;
@@ -319,25 +322,22 @@ const FT = (() => {
     if (st.bar >= 100 || passed) { st.full = 0; st.bonus = st.bar >= 100; st.atk = null; st.alarm.hidden = true; st.threat = 0; st.count = 0; endDrive(); fx('boom', { g: 0.9 }); fx('safe', { g: 1 }); gate.flash = 1; st.box.replaceChildren(T(st.bonus ? 'พลังเต็มผนึก!' : 'ผนึกสำเร็จ!', 'gold', 'font-size:3.4em', 'pop'), T(st.bonus ? 'มังกรออกมาพร้อมบาดแผล พลังชีวิตลดทันที' : 'พร้อมเผชิญหน้ามังกรแล้ว', 'green', 'font-size:1.3em')); return; }
     if (m && st.el >= m.at * cfg.gather) { if (st.bar < m.need) return punish(st.mark); st.mark++; fx('safe', { g: 0.6 }); }
   }
-  const PUNISH = [
-    { dur: 5.5, title: 'คำเตือนจากหลังประตู', sub: 'บางสิ่งลืมตาแล้ว... พลังผนึกถูกดูดคืน 5%', col: 'violet' },
-    { dur: 6.5, title: 'ประตูคำราม!', sub: 'สายฟ้าฟาดลานหน้าประตู พลังหาย 10% และหลายคนเสียหัวใจ', col: 'fire' },
-    { dur: 7, title: 'มังกรลงมือ!', sub: 'ผนึกแตกก่อนเวลา ศึกนี้เวลาหลบสั้นลง 1 วินาที', col: 'red' }];
+  // พลาดขีด = หลุมดำกลืนทุกคน · สองครั้งแรกชุบกลับมา (พลังที่สะสมยังอยู่) · ครั้งที่สามแพ้จริง
   function punish(n) {
-    st.mark = n + 1; st.pun = { n, t: 0, hit: 0 }; st.atk = null; st.threat = 0; if (st.alarm) st.alarm.hidden = true; st.atkAt = st.el + 15;
-    const P = n === 2 && cfg.hard ? { title: 'ผนึกแตกสลาย!', sub: 'พลังไม่พอ เงามังกรพังประตูออกมาแล้ว ต้องรวมพลังกันใหม่', col: 'red' } : PUNISH[n];
-    if (n === 0) st.bar = Math.max(0, st.bar - 5);
-    if (n === 1) { st.bar = Math.max(0, st.bar - 10); const who = shuffle(mages.filter((m) => m.hp > 1)).slice(0, Math.ceil(mages.length / 3)); who.forEach((m) => { m.hp = 1; }); st.lost = who.filter((m) => m.human).map((m) => m.name); }
-    if (n === 2) st.warnMod = -1;
+    st.mark = n + 1; st.atk = null; st.threat = 0; st.count = 0; if (st.alarm) st.alarm.hidden = true;
+    st.swallows = (st.swallows || 0) + 1; const lose = n === 2 && !!cfg.hard; st.pun = { n, t: 0, lose, stage: 0 }; if (n === 2 && !cfg.hard) st.warnMod = -1;
     endDrive();
-    show('punish', h('div', { class: 'grow' }), h('div', { class: 'punish' }, T(P.title, P.col, 'font-size:4.2em', 'pop'), T(P.sub, 'white', 'font-size:1.45em;margin-top:.5em'), n === 1 && st.lost && st.lost.length ? T('เสียหัวใจ: ' + st.lost.join(', '), 'red', 'font-size:1em;margin-top:.4em') : null), h('div', { class: 'grow' }));
-    fx(n === 0 ? 'growl' : 'roar_big', { g: 0.8, rate: n === 0 ? 0.7 : 0.9 }); fx('boom', { g: 0.7, rate: 0.7 });
+    show('punish', h('div', { class: 'grow' }), h('div', { class: 'punish' }), h('div', { class: 'grow' }));
+    fx('growl', { g: 1, rate: 0.55 }); fx('boom', { g: 0.9, rate: 0.45 });
   }
   function punishTick(dt) {
     const p = st.pun; p.t += dt;
-    if (p.n > 0 && p.t > 0.8 + p.hit * 0.7 && p.hit < (p.n === 1 ? 5 : 7)) { p.hit++; fx('thunder', { g: 0.8 }); fx('bolt', { g: 0.6 }); gate.strike = { x: 90 + Math.random() * 460, t: 0, seed: p.hit * 7 + p.n }; }
-    if (p.t < PUNISH[p.n].dur) return;
-    if (p.n === 2) return cfg.hard ? results(false, 'gate') : startCineScene();
+    const box = document.querySelector('#fui .punish'), say = (title, col, sub) => box && box.replaceChildren(T(title, col, 'font-size:4.2em', 'pop'), T(sub, 'white', 'font-size:1.6em;margin-top:.5em'));
+    if (p.stage === 0 && p.t > 1.6) { p.stage = 1; say(p.lose ? 'หลุมดำกลืนสนาม!' : 'หลุมดำกลืนทุกคน!', p.lose ? 'red' : 'violet', p.lose ? 'ถูกกลืนครบสามครั้ง ศึกนี้จบแล้ว' : 'ความมืดปิดล้อม...'); fx('boom', { g: 1, rate: 0.6 }); fx('roar_big', { g: 0.8, rate: 0.8 }); }
+    if (p.stage === 1 && !p.lose && p.t > 3.8) { p.stage = 2; say('ชุบชีวิต!', 'gold', p.n === 0 ? 'พลังที่สะสมยังอยู่ · โดนกลืนได้อีก 2 ครั้ง' : p.n === 1 ? 'พลังที่สะสมยังอยู่ · โอกาสสุดท้ายแล้ว!' : 'ฝ่าออกมาได้ แต่เวลาหลบจะสั้นลง'); fx('safe', { g: 1 }); gate.flash = 0.6; }
+    if (p.t < (p.lose ? 5 : 6.5)) return;
+    if (p.lose) return results(false, 'gate');
+    if (p.n === 2) return startCineScene();
     const left = st; show('gather', h('div', { class: 'gtop' }, T('รวมพลังผนึกประตู', 'gold', 'font-size:1.9em'), left.bars.fill.parentNode, h('div', { class: 'row tight' }, left.bars.time, left.bars.next)), h('div', { class: 'grow' }), left.box, ...left.walls); st.pun = null; gatherAsk();
   }
 
@@ -402,7 +402,7 @@ const FT = (() => {
     const order = rank(), saved = alive(), total = mages.length, bad = Object.entries(wrong).sort((a, b) => b[1] - a[1]).slice(0, 4);
     pauseGame(); SND.hush(); $f('title').classList.remove('show', 'end'); endDrive(); st = { win };  news = []; wins = []; winUntil = 0; toasts.replaceChildren(); heroBox.replaceChildren(); gate.flash = 0; gate.strike = null; music(win ? 'lobby' : 'theme');
     const stand = (p, place) => h('div', { class: 'stand p' + place + ' rise', style: `animation-delay:${(4 - place) * 0.5}s` }, h('div', { class: 'who' }, p ? mageCard(p.cls, place === 1) : null), T(p ? p.name : '—', place === 1 ? 'gold' : 'white', 'font-size:1.5em'), T(p ? `${p.score} คะแนน` : '', 'violet'), h('div', { class: 'block' }, T(String(place), 'gold', 'font-size:2.8em')));
-    show('results', T(win ? 'ชัยชนะ!' : why === 'gate' ? 'ประตูแตกแล้ว!' : 'ศึกนี้พ่ายแพ้', win ? 'gold' : 'red', 'font-size:3.2em', 'pop'), T(win ? `ผู้พิทักษ์ปราบมังกรห้าธาตุได้ เหลือรอด ${saved}/${total} คน` : why === 'gate' ? 'ผนึกไม่พอ ยังไม่ได้เจอมังกรตัวจริง ช่วยกันตอบใหม่อีกรอบ!' : `มังกรยังเหลือพลัง ${Math.round(S.boss || 0)}% ลองใหม่อีกครั้ง!`, 'white', 'font-size:1.2em'),
+    show('results', T(win ? 'ชัยชนะ!' : why === 'gate' ? 'หลุมดำกลืนแล้ว!' : 'ศึกนี้พ่ายแพ้', win ? 'gold' : 'red', 'font-size:3.2em', 'pop'), T(win ? `ผู้พิทักษ์ปราบมังกรห้าธาตุได้ เหลือรอด ${saved}/${total} คน` : why === 'gate' ? 'พลังไม่พอครบสามครั้ง ยังไม่ได้เจอมังกรตัวจริง ช่วยกันใหม่อีกรอบ!' : `มังกรยังเหลือพลัง ${Math.round(S.boss || 0)}% ลองใหม่อีกครั้ง!`, 'white', 'font-size:1.2em'),
       order.length ? h('div', { class: 'podium' }, stand(order[1], 2), stand(order[0], 1), stand(order[2], 3)) : h('div', { class: 'panel', style: 'margin:2em' }, T('รอบนี้ไม่มีนักเรียนจริงเข้าร่วม จึงไม่มีอันดับ', 'white')),
       order.some((p) => p.missions) ? h('div', { class: 'stars' }, T('ยอดนักทำภารกิจ', 'fire'), ...[...order].filter((p) => p.missions).sort((a, b) => b.missions - a.missions).slice(0, 4).map((p) => h('div', { class: 'star' }, h('span', {}, p.name), h('em', {}, p.missions + ' ครั้ง')))) : null,
       h('div', { class: 'cols' }, order.length > 3 ? h('div', { class: 'panel others' }, ...order.slice(3).map((p, i) => h('div', {}, h('b', {}, i + 4 + '.'), ' ' + p.name, h('span', {}, p.score)))) : null,
@@ -417,7 +417,7 @@ const FT = (() => {
     const o = {};
     if (sc === 'lobby') o.shake = Math.min(1, players.size / 30);
     if (sc === 'gather') { o.eyes = Math.max(0, st.threat || 0) * 0.9; o.quake = st.atk ? 1.2 : 0; o.shake = 0.2 + 0.6 * st.el / cfg.gather; o.rage = st.mark >= 2 ? 0.4 : 0; if (st.full !== undefined) { o.shake = 1; o.rage = 1; o.quake = 3; } }
-    if (sc === 'punish' && st.pun) { const n = st.pun.n; o.rage = 0.6 + n * 0.2; o.shake = 1; o.quake = Math.max(0, 2.5 - st.pun.t * 0.4) + n; o.eyes = Math.min(1, st.pun.t / 1.2); o.open = n === 2 ? Math.min(0.55, st.pun.t / 6) : 0; }
+    if (sc === 'punish' && st.pun) { o.rage = 0.5; o.shake = 1; o.quake = st.pun.t < 2 ? 2.5 : 0; }
     if (sc === 'gate') { o.open = Math.min(1, st.gate / 2.6); o.rage = 1; o.shake = 1; o.quake = 1 + st.gate; o.eyes = Math.min(1, st.gate / 1.5); }
     if (sc === 'results') { o.shake = st.win ? 0 : 0.5; o.rage = st.win ? 0 : 0.7; o.eyes = st.win ? 0 : 1; }
     bq.setTransform(2, 0, 0, 2, 0, 0); bq.imageSmoothingEnabled = false;
@@ -426,6 +426,7 @@ const FT = (() => {
     if (info.beat !== gate.beat && info.hit > 0.05 && sc !== 'results' && sc !== 'settings') { gate.beat = info.beat; fx('land', { g: 0.1 + (o.shake || 0) * 0.2, rate: 0.6 }); }
     if (sc === 'results' && st.win) { bq.fillStyle = 'rgba(22,8,44,0.55)'; bq.fillRect(0, 0, 640, 360); Gate.glow(bq, 320, 120, 300, '#ffc040', 0.3); for (let i = 0; i < 90; i++) { const k = (now / 1000 * (0.12 + (i % 7) * 0.02) + i * 0.137) % 1; bq.fillStyle = ['#ffd65a', '#ff5a26', '#43d4ff', '#fff0b8', '#c070ff'][i % 5]; bq.fillRect((i * 73 + Math.sin(now / 500 + i) * 12) % 640, k * 380 - 10, 3, 2 + (i % 3)); } }
     if (sc === 'gather') Rite.draw(bq, now / 1000, st.bar, SHEETS, CLASSES, st);
+    if (sc === 'punish' && st.pun) Rite.swallow(bq, now / 1000, st.pun.t, st.pun.lose, SHEETS);
     if (gate.strike) { const s = gate.strike; s.t += 0.033; if (s.t > 0.45) gate.strike = null; else { bq.globalAlpha = 1 - s.t * 2; Gate.bolt(bq, s.x + 40, -10, s.x, 318, s.seed, 2.2); bq.globalAlpha = 1; Gate.glow(bq, s.x, 318, 90, '#b890ff', 1 - s.t * 2); } }
     if (gate.spark > 0) { gate.spark -= 0.08; Gate.glow(bq, 320, 210, 130, '#5affc0', gate.spark * 0.4); }
     if (gate.flash > 0) { gate.flash -= 0.03; bq.fillStyle = `rgba(255,230,170,${Math.max(0, gate.flash)})`; bq.fillRect(0, 0, 640, 360); }
