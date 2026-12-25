@@ -106,7 +106,7 @@ function skillUpdate(dt) {
     if (T >= S.warn - 3.2 && !S.fired.rise) { S.fired.rise = 1; sfx('void', { g: 0.5, rate: 0.7 }); }
     S.shake = Math.max(S.shake, S.mode === 'strike' ? (S.mt < SUCK ? 0.35 : 0) : 0.16 * clamp(T / S.warn));
     if (T >= S.warn && !S.fired.v) { S.fired.v = 1; S.shake = 1; S.flash = 0.6; sfx('void', { g: 1 }); }
-    if (T >= S.warn && T < S.warn + SUCK - 0.2) mages.forEach((m) => { if (m.suckT < 0 && m.hp > 0 && !shielded(m) && !S.safes.some((o) => inEll(m.x, m.y, o))) { m.suckT = S.mt + rand(0, 0.25); m.hp = 0; m.inv = 2; if (m.me) sfx('hurt', { g: 0.9 }); } });   // หลุมดำ: โดนดูดแล้วล้มทันที
+    if (T >= S.warn && T < S.warn + SUCK - 0.2) mages.forEach((m) => { if (m.suckT < 0 && m.hp > 0 && !shielded(m) && !S.safes.some((o) => inEll(m.x, m.y, o, m.human ? 1.15 : 1))) { m.suckT = S.mt + rand(0, 0.25); m.hp = 0; m.inv = 2; if (m.me) sfx('hurt', { g: 0.9 }); } });   // หลุมดำ: โดนดูดแล้วล้มทันที
     if (T >= S.warn + NOVA && !S.fired.nova) { S.fired.nova = 1; S.shake = 1.5; S.flash = 1; sfx('boom', { g: 1, rate: 0.7 }); sfx('erupt', { g: 0.6, rate: 1.2 }); }
     return;
   }
@@ -120,7 +120,7 @@ function skillUpdate(dt) {
       else if (S.skill === 'ice') { const got = []; for (let k = 0; k < 700 && got.length < 62 / (S.hz.filter((o) => o.wave === h.wave).length) + 1; k++) { const p = h.k === 'ell' ? { x: h.x + rand(-0.6, 0.6) * h.rx, y: h.y + rand(-0.6, 0.6) * h.ry } : onFloor(0.95); if (!inHaz(h, p.x, p.y, -5) || got.some((q) => Math.hypot(q.x - p.x, (q.y - p.y) * 2) < 17)) continue; got.push(p); addFx('spike', p.x, p.y, rand(1.3, 1.6), { delay: Math.hypot(p.x - 320, (p.y - 190) * 2) / 900, k: rand(0.6, 1.15) }); } if (!S.fired[key]) { S.fired[key] = 1; sfx('icecrack', { g: 1 }); S.shake = 0.8; S.flash = 0.55; } }
       else { addFx('boom', h.x, h.y, 0.55); S.scorch.push({ x: h.x, y: h.y, life: 2.4 }); shard(h.x, h.y, 12, ['#fff4c0', '#ffb030', '#8a6a50'], 230); skillSfx('boom', { g: 0.8, rate: rand(0.85, 1.2), pan: clamp((h.x - 320) / 380, -0.8, 0.8) }, 0.2); S.shake = Math.max(S.shake, 0.55); S.flash = Math.max(S.flash, 0.18); }
     }
-    if (h.on) for (const m of mages) if (m.hp > 0 && m.inv <= 0 && inHaz(h, m.x, m.y)) { if (hit(m) && S.skill === 'ice') m.ice = 2.6; }
+    if (h.on) for (const m of mages) if (m.hp > 0 && m.inv <= 0 && inHaz(h, m.x, m.y, m.human ? -6 : 0)) { if (hit(m) && S.skill === 'ice') m.ice = 2.6; }
   }
 }
 

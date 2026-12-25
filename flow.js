@@ -223,20 +223,18 @@ const FT = (() => {
   function lobbyList() {
     if (!lob) return; const list = [...players.values()];
     PX(lob.num, `เข้าร่วมแล้ว ${list.length} คน`, list.length ? 'green' : 'white');
-    lob.cls.forEach((e, i) => PX(e, String(list.filter((p) => p.cls === i).length), 'gold'));
-    lob.names.classList.toggle('many', list.length > 30); lob.names.replaceChildren(...list.map((p) => h('button', { class: 'chip', style: `border-color:${CLASSES[p.cls].col}`, title: 'กดเพื่อเอาออกจากห้อง', onclick: () => { players.delete(p.id); net.send(p.id, { t: 'kick' }); lobbyList(); } }, p.name)));
     PX(lob.start.firstChild, list.length || cfg.total ? 'เริ่มศึก!' : 'รอนักเรียน...', 'white'); lob.start.disabled = !list.length && !cfg.total;
   }
   function toLobby() {
     stopGame(); buildPool(); music('lobby'); wrong = {}; for (const p of players.values()) Object.assign(p, { score: 0, correct: 0, asked: 0, deck: null, pq: null, mi: -1, streak: 0, shield: 0, missions: 0, mini: null, miniDue: false });
     const url = joinURL(), full = url + '?room=' + room, local = net && net.local, noLan = !local && net && net.info && (!net.info.ips || !net.info.ips.length) && /^(localhost|127\.)/.test(location.hostname);
-    lob = { num: h('div', { style: 'font-size:1.5em' }), cls: CLASSES.map(() => h('div', { style: 'font-size:1.7em' })), names: h('div', { class: 'names' }), start: btn('เริ่มศึก!', startGather, 'big') };
+    lob = { num: h('div', { style: 'font-size:1.25em' }), start: btn('เริ่มศึก!', startGather, 'big') };
     show('lobby',
       h('div', { class: 'lobtop rise' },
-        h('div', { class: 'panel joinbox' }, h('div', {}, T('เข้าร่วมด้วยมือถือ', 'violet', 'font-size:1.2em'), h('div', { class: 'url' }, url.replace(/^https?:\/\//, '')), T('รหัสห้อง', 'white', 'font-size:1em;margin-top:.3em'), T(room, 'gold', 'font-size:4.2em')), h('div', { class: 'qrwrap', onclick: () => qrZoom(full, url) }, qrCanvas(full), h('button', { class: 'btn qrbtn' }, T('ขยาย QR เต็มจอ', 'gold', 'font-size:1em')))),
-        h('div', { class: 'panel classbox' }, T('อาชีพในทีม', 'violet', 'font-size:1.2em'), h('div', { class: 'classrow' }, ...CLASSES.map((c, i) => h('div', { class: 'classcell' }, mageCard(i), T(c.el, 'white', 'font-size:.9em'), lob.cls[i]))))),
+        h('div', { class: 'panel joinbox' }, h('div', {}, T('เข้าร่วมด้วยมือถือ', 'violet', 'font-size:1.2em'), h('div', { class: 'url' }, url.replace(/^https?:\/\//, '')), T('รหัสห้อง', 'white', 'font-size:1em;margin-top:.3em'), T(room, 'gold', 'font-size:3.4em'), lob.num), h('div', { class: 'qrwrap', onclick: () => qrZoom(full, url) }, qrCanvas(full), h('button', { class: 'btn qrbtn' }, T('ขยาย QR เต็มจอ', 'gold', 'font-size:1em')))),
+        ),
       (!net || local || noLan) && h('div', { class: 'warnbox' }, !net ? 'กำลังเชื่อมต่อห้องออนไลน์...' : net.failed ? 'ต่ออินเทอร์เน็ตไม่สำเร็จ มือถือจริงยังเข้าไม่ได้ ตรวจเน็ตแล้วกดรีเฟรชหน้านี้' : local ? 'โหมดเครื่องเดียว: มือถือจริงเข้าไม่ได้' : 'เซิร์ฟเวอร์เปิดเฉพาะเครื่องนี้ มือถือจริงยังเข้าไม่ได้'),
-      h('div', { class: 'grow' }), lob.num, lob.names,
+      h('div', { class: 'grow' }),
       h('div', { class: 'row rise' }, btn('ตั้งค่า', settings), lob.start,
         btn('จอมือถือทดลอง', () => window.open('play.html?room=' + room, '_blank', 'width=390,height=780'))));
     lobbyList(); sendMe();
@@ -406,7 +404,7 @@ const FT = (() => {
   function drawBg(now) {
     const sc = scene; if (sc === 'boss' || sc === 'cine') return;
     const o = {};
-    if (sc === 'lobby') o.shake = Math.min(1, players.size / 30);
+    if (sc === 'lobby') { o.lift = true; o.shake = Math.min(1, players.size / 30); }
     if (sc === 'gather') { o.lift = true; o.shake = 0.2 + 0.6 * (st.segEl || 0) / segTime(); o.rage = st.seg >= 2 || st.danger ? 0.4 : 0; if (st.full !== undefined) { o.shake = 1; o.rage = 1; o.quake = 3; } }
     if (sc === 'punish' && st.pun) { o.lift = true; o.rage = 0.5; o.shake = 1; o.quake = st.pun.t < 2 ? 2.5 : 0; }
     if (sc === 'gate') { o.open = Math.min(1, st.gate / 2.6); o.rage = 1; o.shake = 1; o.quake = 1 + st.gate; o.eyes = Math.min(1, st.gate / 1.5); }
@@ -425,10 +423,31 @@ const FT = (() => {
     if (sc === 'gate' && st.gate > 2.2) { bq.fillStyle = `rgba(255,240,220,${Math.min(1, (st.gate - 2.2) / 0.8)})`; bq.fillRect(0, 0, 640, 360); }
   }
   let SHEETS = null; mageImages().then((s) => { SHEETS = s; });
-  function lobbyMages(now) {   // นักเรียนที่เข้าห้องแล้วมายืนรอหน้าประตู
-    if (!SHEETS) return; const list = [...players.values()]; list.slice(0, 40).forEach((p, i) => { const row = Math.floor(i / 10), col = i % 10, x = 320 + (col % 2 ? 1 : -1) * (Math.ceil(col / 2) * 46 - (col % 2 ? 23 : 0) + 10) + (row % 2) * 12, y = 200 + row * 13, k = 0.34 + row * 0.015;   // ชื่ออยู่ที่ป้ายด้านล่าง ไม่เขียนซ้ำใต้ตัว
-      Gate.glow(bq, x, y - 4, 22, CLASSES[p.cls].col, 0.55); bq.drawImage(SHEETS[p.cls], 0, 140, 108, 140, x - 54 * k, y - 134 * k + Math.sin(now * 2.4 + i) * 0.8, 108 * k, 140 * k); });
+  // นักเรียนในห้องยืนบนลาน ชื่ออยู่บนหัว สายเวทอยู่ใต้เท้า (กดที่ตัวเพื่อเอาออกจากห้อง)
+  let lobbyAt = [];
+  function lobbyMages(now) {
+    const list = [...players.values()].slice(0, 48); lobbyAt = []; if (!SHEETS || !list.length) return;
+    const n = list.length, rows = n <= 8 ? 1 : n <= 20 ? 2 : n <= 33 ? 3 : 4, cols = Math.ceil(n / rows), vis = Math.min(640, 360 * innerWidth / Math.max(1, innerHeight)), gap = Math.min(80, (vis - 20) / cols), step = rows > 3 ? 38 : 46;
+    const s = rows === 1 ? 0.42 : rows === 2 ? 0.34 : rows === 3 ? 0.27 : 0.23, size = rows < 3 ? 10 : gap < 50 ? 7 : 8;
+    bq.save(); bq.textAlign = 'center'; bq.textBaseline = 'middle'; bq.lineJoin = 'round';
+    list.forEach((p, i) => {
+      const row = Math.floor(i / cols), inRow = row === rows - 1 ? n - row * cols : cols, x = 320 + (i - row * cols - (inRow - 1) / 2) * gap + (rows > 1 ? (row % 2 ? gap * 0.14 : -gap * 0.14) : 0), y = (rows === 1 ? 286 : 308) - (rows - 1 - row) * step, c = CLASSES[p.cls];
+      Gate.glow(bq, x, y - 6, 20, c.col, 0.6); bq.drawImage(SHEETS[p.cls], 0, 140, 108, 140, x - 54 * s, y - 132 * s + Math.sin(now * 2.4 + i) * 0.8, 108 * s, 140 * s);
+      lobbyAt.push({ p, x, y: y - 60 * s, rx: Math.min(gap / 2, 30), ry: 66 * s });
+      // ป้ายบนหัว 2 บรรทัด: ชื่อ + สายเวท
+      const small = size - 1.5, th = size + small + 4, ty = y - 118 * s - th - 1, fit = (str, px) => { bq.font = '800 ' + px + 'px "Leelawadee UI", Tahoma, sans-serif'; let t2 = str; while (t2.length > 3 && bq.measureText(t2).width > gap - 6) t2 = t2.slice(0, -2) + '…'; return [t2, bq.measureText(t2).width]; };
+      const [nm, w1] = fit(p.name, size), [el, w2] = fit(c.el, small), w = Math.max(w1, w2) + 8;
+      bq.fillStyle = 'rgba(10,4,24,.88)'; bq.fillRect(x - w / 2, ty, w, th); bq.fillStyle = c.col; bq.fillRect(x - w / 2, ty + th - 1.5, w, 1.5);
+      bq.fillStyle = c.col; bq.fillText(el, x, ty + size + small / 2 + 2); bq.font = '800 ' + size + 'px "Leelawadee UI", Tahoma, sans-serif'; bq.fillStyle = '#fff'; bq.fillText(nm, x, ty + size / 2 + 2);
+    });
+    bq.restore();
   }
+  addEventListener('click', (e) => {
+    if (scene !== 'lobby' || e.target.closest('button, .panel, #qrbig')) return;
+    const k = Math.max(innerWidth / 640, innerHeight / 360), x = (e.clientX - (innerWidth - 640 * k) / 2) / k, y = (e.clientY - (innerHeight - 360 * k) / 2) / k;
+    const hit = lobbyAt.find((o) => Math.abs(o.x - x) < o.rx && Math.abs(o.y - y) < o.ry); if (!hit || !confirm('เอา "' + hit.p.name + '" ออกจากห้อง?')) return;
+    players.delete(hit.p.id); net.send(hit.p.id, { t: 'kick' }); lobbyList();
+  });
 
   // ---------- จังหวะหลัก ----------
   let last = performance.now();

@@ -136,3 +136,5 @@
 /* คำพูดอาจารย์จอมเวท: อยู่ข้างตัว ไม่บังตัวและนักเรียน */
 #fui .punish.sageon{position:absolute;margin:0;right:1.5%;top:13%;width:32%;text-align:center;padding:.9em .8em;background:linear-gradient(180deg,#0f3b28f2,#061a12f2);border:3px solid #f5c94a;box-shadow:0 0 1.4em #2fdc8a99;border-radius:.5em}
 .punish.sageon .who{color:#ffd86a;font-weight:900;font-size:1em}.punish.sageon .line{color:#fff;font-weight:900;font-size:1.55em;line-height:1.35;margin:.25em 0}.punish.sageon .sub{color:#9dffc8;font-weight:700;font-size:1em;line-height:1.4}
+
+.s-lobby .lobtop{font-size:.78em;margin-top:.2em;justify-content:center}

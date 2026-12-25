@@ -105,7 +105,7 @@ function update(dt) {
   } else if (S.mode === 'strike') {
     ch = 1; if (skClock() < S.end) {
       if (S.skill === 'bolt') { S.next -= dt; if (S.next <= 0) { S.next = 0.12; for (let n = 0, k = 0; n < 3 && k < 60; k++) { const p = onFloor(0.94); if (S.safes.some((s) => inEll(p.x, p.y, s, 1.12))) continue; newBolt(p.x, p.y, n === 0); n++; } S.shake = Math.max(S.shake, 0.18); S.flash = Math.max(S.flash, 0.3); if (Math.random() < 0.12) thunder(0.6); }
-      mages.forEach((m) => { if (!S.safes.some((s) => inEll(m.x, m.y, s))) { if (m.inv <= 0 && m.hp > 0) newBolt(m.x, m.y, true); hit(m); } }); }
+      mages.forEach((m) => { if (!S.safes.some((s) => inEll(m.x, m.y, s, m.human ? 1.15 : 1))) { if (m.inv <= 0 && m.hp > 0) newBolt(m.x, m.y, true); hit(m); } }); }
     } else { mages.forEach((m) => { m.shield = 0; }); setMode('after'); S.msg = `ยังยืนอยู่ ${mages.filter((m) => m.hp > 0).length} / ${mages.length} คน`; if (!window.FLOW_ON && mages.filter((m) => m.hp > 0).length * 2 < mages.length) startFinale('lose'); }
   } else if (S.mode === 'counter') counterUpdate(dt);
   else if (S.mode === 'phase') phaseUpdate(dt);
@@ -398,7 +398,8 @@ let last = performance.now(), auto = true;
 // ถ้าจุดไหนวาดพลาด ห้ามให้ทั้งเกมค้าง: จองเฟรมถัดไปก่อนเสมอ แล้วล้างสถานะพู่กันที่ค้างไว้
 let oops = 0;
 function guard(fn) { try { fn(); } catch (e) { if (oops++ < 20) { console.error(e); (window.ERR = window.ERR || []).push(String(e.message)); } for (let i = 0; i < 24; i++) g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; GQ = []; } }
-function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; if (auto) { guard(() => update(dt)); guard(() => soundtrack(dt)); guard(render); guard(buttons); } }
+function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.2, Math.max(0, (now - last) / 1000)); last = now; if (auto) { for (let r = dt; r > 0.0005; r -= 0.05) guard(() => update(Math.min(0.05, r)));   // เครื่องวาดช้าก็ยังเดินเวลาจริง ภาพไม่ตามหลังเสียง
+    guard(() => soundtrack(dt)); guard(render); guard(buttons); } }
 // ปุ่มที่กดตอนนี้ไม่ได้ให้จางลง จะได้ไม่เข้าใจว่าเกมค้าง
 function buttons() { const busy = S.cine < CINE || S.full || S.mode === 'warn' || S.mode === 'strike', acting = finale() || S.mode === 'counter' || S.mode === 'phase'; $('cast').disabled = !!(busy || acting); $('counter').disabled = !!(busy || finale() || S.mode === 'counter' || S.mode === 'phase' || !mages.some((m) => m.hp > 0)); $('phase').disabled = !!(busy || acting); }
 // ตรวจภาพ: sim(วินาที) เดินเกมเอง แล้วหยุดค้างไว้ถ่ายภาพ · play() เดินต่อ

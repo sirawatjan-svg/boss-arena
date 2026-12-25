@@ -34,3 +34,5 @@ input:focus,textarea:focus{border-color:var(--gold)}
 .cheer{position:fixed;left:4%;right:4%;top:22%;z-index:50;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:.4em;padding:1em;background:#12062af2;border:4px solid #ffd65a;box-shadow:0 0 30px #ffd65a99;animation:cheerin .35s ease-out}
 @keyframes cheerin{from{transform:scale(.4)}to{transform:scale(1)}}
 .power.atk{box-shadow:0 0 14px #ff3050;border-color:#ff3050}
+
+.choice{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.choice.down{filter:brightness(1.45);transform:scale(.97)}
