@@ -59,6 +59,23 @@ const Gate = (() => {
     for (const s of [1, -1]) { const X = (x) => (s > 0 ? x : W - x); poly(q, [[X(0), 190], [X(22), 214], [X(34), 205], [X(52), 262], [X(78), 286], [X(96), 330], [X(128), 360], [X(0), 360]], '#05030b'); poly(q, [[X(22), 214], [X(34), 205], [X(52), 262], [X(30), 250]], '#181032'); q.fillStyle = '#05030b'; q.fillRect(X(14) - 2, 150, 4, 66); poly(q, [[X(14), 160], [X(38), 148], [X(32), 154]], '#05030b'); }
     return c;
   }
+  // ฉากรวมพลัง: ปราสาทยกขึ้นครึ่งบน ครึ่งล่างเป็นลานของนักเรียน แยกชั้นด้วยขอบหิน
+  function buildWings() {   // กำแพงต่อสองข้าง เพราะปราสาทถูกย่อลง
+    const c = cv(1000, H), q = c.getContext('2d'); q.translate(180, 0);
+    for (const [a, b] of [[-180, 100], [540, 820]]) { stones(q, a, 196, b - a, 112, STONE2, 21); for (let x = a; x < b - 13; x += 24) stones(q, x, 185, 13, 12, STONE2, x); }
+    tower(q, 24, 140, 54, 308, 3); tower(q, 616, 140, 54, 308, 5); tower(q, -92, 112, 60, 308, 2); tower(q, 732, 112, 60, 308, 4);
+    return c;
+  }
+  function buildPlaza() {
+    const c = cv(W, H), q = c.getContext('2d');
+    const g = q.createLinearGradient(0, 214, 0, H); g.addColorStop(0, '#3a2c66'); g.addColorStop(0.5, '#2a1f4c'); g.addColorStop(1, '#130d26'); q.fillStyle = g; q.fillRect(0, 214, W, H - 214);
+    for (let row = 0, y = 218; y < H; row++, y += 9 + row * 3) { const h2 = 8 + row * 3, t = 34 + row * 14; for (let x = 320 - t * 12 - (row % 2) * t / 2; x < W; x += t) { q.fillStyle = rnd(x, y) > 0.5 ? 'rgba(150,120,230,0.10)' : 'rgba(0,0,0,0.14)'; q.fillRect(x + 1, y, t - 2, h2); q.fillStyle = 'rgba(190,165,255,0.16)'; q.fillRect(x + 1, y, t - 2, 1); } }
+    q.strokeStyle = 'rgba(255,214,110,0.28)'; q.lineWidth = 2; for (const [rx, ry] of [[250, 58], [206, 46]]) { q.beginPath(); q.ellipse(320, 282, rx, ry, 0, 0, 7); q.stroke(); }
+    q.fillStyle = 'rgba(0,0,0,0.6)'; q.fillRect(0, 212, W, 9);   // เงาใต้ขอบ
+    for (let x = -6; x < W; x += 34) { stones(q, x, 204, 33, 9, ['#2a2250', '#4a3c86', '#5c4aa0', '#6d5ab4'], x + 41); }
+    q.fillStyle = '#c9b4ff'; q.fillRect(0, 203, W, 2); q.fillStyle = '#05030c'; q.fillRect(0, 213, W, 2);
+    return c;
+  }
   let ready = null;
   function assets() {
     if (ready) return ready;
@@ -81,6 +98,7 @@ const Gate = (() => {
     if (o.eyes > 0.01) { const e = o.eyes; for (const [i, ex, ey, col] of [[0, 320, 56, '#d060ff'], [1, 210, 70, '#ffc91f'], [2, 430, 70, '#ff5418'], [3, 118, 98, '#38ccff'], [4, 522, 98, '#e8e8ff']]) { const k = Math.max(0, Math.min(1, e * 2 - i * 0.2)); if (!k) continue; for (const s of [-1, 1]) { glow(g, ex + s * 13, ey, 18, col, k * 0.9); g.globalAlpha = k; poly(g, [[ex + s * 6, ey + 2], [ex + s * 20, ey - 5], [ex + s * 17, ey + 3]], '#ffffff'); g.globalAlpha = 1; } } }
     scroll(g, a.front, -46, t * 24);
     glow(g, 320, 250, 250, rage > 0.3 ? '#ff2a1a' : '#8a2aa0', 0.28 + hit * 0.25 + rage * 0.2);
+    if (o.lift) { if (!a.wings) { a.wings = buildWings(); a.plaza = buildPlaza(); } g.save(); g.translate(320, 206); g.scale(0.74, 0.74); g.translate(-320, -308); g.drawImage(a.wings, -180, 0); }
     g.drawImage(a.castle, 0, 0);
     // แสงแดงหลังประตู: รอดตามร่อง แรงขึ้นทุกครั้งที่กระแทก
     const red = Math.min(1, 0.4 + hit * 0.8 + rage * 0.4 + open);
@@ -90,13 +108,19 @@ const Gate = (() => {
     g.drawImage(a.doorL, 265 - gap + j, 128); g.drawImage(a.doorR, 320 + gap - j, 128); g.restore();
     glow(g, 320, 225, 44 + hit * 30 + open * 90, '#ff3a20', red * 0.7);
     for (let i = 0; i < 7; i++) { const s = (rnd(i, 3) - 0.5) * 2, len = (0.3 + hit + rage * 0.5) * (30 + rnd(i) * 46); g.globalAlpha = Math.min(0.9, 0.2 + hit * 0.8 + rage * 0.3) * red; g.strokeStyle = '#ff7a3a'; g.lineWidth = 1; g.beginPath(); g.moveTo(320, 160 + i * 21); g.lineTo(320 + s * len, 160 + i * 21 + s * len * 0.35); g.stroke(); } g.globalAlpha = 1;
+    if (!o.lift) {
     g.drawImage(a.ground, 0, 0);
     { const gr = g.createLinearGradient(0, 300, 0, 360); gr.addColorStop(0, `rgba(255,50,30,${0.2 + hit * 0.45})`); gr.addColorStop(1, 'rgba(255,50,30,0)'); g.save(); g.globalCompositeOperation = 'lighter'; poly(g, [[320 - 4 - gap, 300], [320 + 4 + gap, 300], [380 + gap * 2, 360], [260 - gap * 2, 360]], gr); g.restore(); }
     for (const [x, y] of [[238, 270], [402, 270], [150, 292], [490, 292]]) { g.fillStyle = '#0a0614'; g.fillRect(x - 2, y, 4, 26); g.fillRect(x - 6, y - 3, 12, 4); for (let i = 0; i < 9; i++) { const k = (t * 1.5 + i / 9 + x) % 1; g.fillStyle = k < 0.35 ? '#ffe9a0' : k < 0.65 ? '#ff8a28' : '#b02c14'; const s = (1 - k) * 6 + 1; g.fillRect(x - s / 2 + Math.sin(t * 6 + i * 2) * 3 * k, y - 6 - k * 22, s, s); } glow(g, x, y - 10, 46, '#ff7a2a', 0.4 + 0.1 * Math.sin(t * 13 + x)); }
+    }
     // ฝุ่นร่วงจากซุ้มประตู และสะเก็ดไฟลอย
     for (let i = 0; i < 46; i++) { const k = (t * (0.35 + rnd(i) * 0.4) + rnd(i, 1)) % 1, x = 252 + rnd(i, 2) * 136; g.globalAlpha = (1 - k) * (0.15 + hit * 0.7 + rage * 0.3); g.fillStyle = '#b8a0c8'; g.fillRect(x + Math.sin(k * 6 + i) * 3, 128 + k * k * 176, rnd(i, 4) > 0.8 ? 2 : 1, 2); }
+    if (o.lift) {
+      g.restore(); g.drawImage(a.plaza, 0, 0);
+      for (const x of [34, 176, 464, 606]) { g.fillStyle = '#0a0614'; g.fillRect(x - 2, 190, 4, 16); g.fillRect(x - 5, 188, 10, 3); for (let i = 0; i < 7; i++) { const k = (t * 1.5 + i / 7 + x) % 1; g.fillStyle = k < 0.35 ? '#fff0b0' : k < 0.7 ? '#ff9a30' : '#d03a18'; g.fillRect(x - 3 + Math.sin(i * 2 + t * 6) * 2, 187 - k * 13, 6 - k * 4, 3); } glow(g, x, 184, 26, '#ff8a20', 0.45); }
+    }
     for (let i = 0; i < 50; i++) { const x = (rnd(i, 6) * W + Math.sin(t * 0.7 + i) * 18), y = H - ((t * (12 + rnd(i, 7) * 22) + rnd(i, 8) * 380) % 380); g.globalAlpha = 0.65; g.fillStyle = i % 3 ? '#ff7a3a' : '#c890ff'; g.fillRect(x, y, i % 8 ? 1 : 2, i % 8 ? 1 : 2); } g.globalAlpha = 1;
-    g.drawImage(a.crag, 0, 0);
+    if (!o.lift) g.drawImage(a.crag, 0, 0);
     if (lit > 0) { g.fillStyle = `rgba(190,170,255,${lit * 0.1})`; g.fillRect(-8, -8, W + 16, H + 16); }
     const v = g.createRadialGradient(320, 200, 150, 320, 180, 400); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,6,0.72)'); g.fillStyle = v; g.fillRect(-8, -8, W + 16, H + 16);
     g.restore();

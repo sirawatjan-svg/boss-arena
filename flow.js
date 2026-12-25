@@ -91,7 +91,7 @@ const FT = (() => {
       if (a.pick === null) { a.el += dt; if (a.el >= cfg.qTime) { a.pick = -1; a.wait = 2.5; p.streak = 0; sendOne(p); } }
       else { a.wait -= dt; if (a.wait <= 0) { if (p.miniDue && canAsk(m)) { startMini(p); } else if (canAsk(m)) nextFor(p); else { p.pq = null; sendOne(p); } } }
     }
-    for (const m of mages) if (!m.human && canAsk(m) && drive.el >= m.next) { m.next = drive.el + 9 + Math.random() * 8; answered(m, Math.random() < m.skill, null); }
+    for (const m of mages) if (!m.human && !(drive.kind === 'gather' && players.size) && canAsk(m) && drive.el >= m.next) { m.next = drive.el + 9 + Math.random() * 8; answered(m, Math.random() < m.skill, null); }
   }
   const barPct = () => !drive ? 0 : drive.kind === 'gather' ? st.bar : drive.kind === 'counter' ? Math.min(100, drive.got / drive.need * 100) : Math.min(100, alive() / Math.ceil(mages.length / 2) * 100);
 
@@ -142,7 +142,7 @@ const FT = (() => {
     if (p) { const a = p.pq; a.ok = ok; a.gain = ok ? 100 + Math.round(50 * Math.max(0, 1 - a.el / cfg.qTime)) : 0; a.wait = ok ? 1.6 : 4; p.asked++; if (ok) { p.score += a.gain; p.correct++; } else wrong[a.src.text] = (wrong[a.src.text] || 0) + 1; }
     streak(m, p, ok); if (!p && ok) m.score += 100;
     if (!ok || !drive) return;
-    if (drive.kind === 'gather') { st.bar = Math.min(100, st.bar + st.per); Rite.add(m); if (st.atk) st.atk.got++; }
+    if (drive.kind === 'gather') { st.bar = Math.min(100, st.bar + st.per); Rite.add(m); }
     if (drive.kind !== 'counter' || m.hp > 0) drive.got++;
     if (drive.kind === 'fallen' && m.hp <= 0) { m.hp = 1; m.inv = 3; }
     if (p) { drive.names.unshift(p.name); drive.names.length = Math.min(6, drive.names.length); }
@@ -151,7 +151,7 @@ const FT = (() => {
 
   function broadcast() {
     if (!net) return; const msg = { t: 's', drop: true, sc: scene, paused, n: players.size };
-    msg.drive = drive ? { kind: drive.kind, bar: Math.floor(barPct()), over: drive.over, atk: scene === 'gather' && st.atk ? [Math.max(0, st.atk.need - st.atk.got), Math.ceil(st.atk.t)] : null } : null;
+    msg.drive = drive ? { kind: drive.kind, bar: Math.floor(barPct()), over: drive.over, atk: null } : null;
     if (scene === 'gather') msg.bar = Math.round(st.bar);
     if (scene === 'boss') {
       const r = (v) => Math.round(v), T0 = skClock(), humans = new Set([...players.values()].map((p) => p.mi)), live = T0 >= 0 && S.skill !== 'bolt' && S.skill !== 'void' ? S.hz.filter((z) => T0 >= z.show && T0 < z.at + z.dur).map((z) => ({ k: z.k, x: r(z.x || 0), y: r(z.y || 0), rx: z.rx, ry: z.ry, r0: z.r0, r1: z.r1, a0: z.a0, a1: z.a1, c: z.c, p: Math.round(z.p * 10) / 10, on: z.on })) : [];
@@ -243,22 +243,22 @@ const FT = (() => {
   }
 
   // ---------- ช่วงที่ 1: รวมพลังเปิดผนึก ----------
-  const MARKS = [{ at: 1 / 3, need: 30 }, { at: 2 / 3, need: 60 }, { at: 1, need: 85 }];
+  // รวมพลัง 3 หลอด หลอดละหนึ่งช่วงเวลา: เต็มก่อนหมดเวลา = ไปหลอดต่อไปทันที · ไม่เต็ม = หลุมดำกลืนทันที
+  const SEG = 3, segTime = () => cfg.gather / SEG, target = () => (st.seg + 1) * 100 / SEG;
+  const crew = () => Math.max(1, players.size || mages.length);   // นับเฉพาะนักเรียนจริง (ไม่มีใครเข้าห้อง = ให้ตัวคอมสาธิต)
   function startGather() {
     lob = null; setRoster(); music('quiz');
-    const nq = Math.max(5, Math.round(cfg.gather / 13));
-    st = { bar: 0, el: 0, mark: 0, per: 100 / (mages.length * nq * 0.5), warnMod: 0, atk: null, atkAt: 22, army: null, cracks: 0, recoil: 0, threat: 0, beat: 0 };
-    st.alarm = h('div', { class: 'alarm', hidden: true }, h('div', { class: 'afill' }), h('b'));
-    const bar = h('div', { class: 'power' }, h('div', { class: 'powfill' }), ...MARKS.map((m) => h('div', { class: 'mark', style: `left:${m.need}%` })), h('div', { class: 'powtxt' }));
-    st.bars = { fill: bar.firstChild, txt: bar.lastChild, time: h('div', { style: 'font-size:1.6em' }), next: h('div', { style: 'font-size:1em' }) };
+    st = { bar: 0, el: 0, seg: 0, segEl: 0, per: (100 / SEG) / (crew() * 2.5 * segTime() / 60), warnMod: 0, swallows: 0, cracks: 0, beat: 0 };
+    const bar = h('div', { class: 'power tri' }, h('div', { class: 'powfill' }), ...[1, 2].map((n) => h('div', { class: 'mark', style: `left:${n * 100 / SEG}%` })), h('div', { class: 'powtxt' }));
+    st.bars = { fill: bar.firstChild, txt: bar.lastChild, time: h('div', { style: 'font-size:2em' }), next: h('div', { style: 'font-size:1em' }) };
     st.box = h('div', { class: 'panel qbox' }); st.walls = []; Rite.reset();
-    show('gather', h('div', { class: 'gtop' }, T('รวมพลังผนึกประตู', 'gold', 'font-size:1.9em'), bar, h('div', { class: 'row tight' }, st.bars.time, st.bars.next)), h('div', { class: 'grow' }), st.box, ...st.walls);
+    show('gather', h('div', { class: 'gtop' }, T('รวมพลังผนึกประตู', 'gold', 'font-size:1.7em'), bar, h('div', { class: 'row tight' }, st.bars.time, st.bars.next)), h('div', { class: 'grow' }), st.box, ...st.walls);
     gatherAsk();
   }
-  function gatherAsk() { drawDrive(st.box, 'หยิบมือถือ! ตอบคำถามของตัวเอง', 'ตอบถูก 3 ข้อติดกัน = ภารกิจพิเศษ · ได้เติมพลังเพิ่มและโล่ผู้พิทักษ์', false); st.dui.stars = h('div', { class: 'stars' }); st.dui.wall = st.walls; st.box.insertBefore(st.alarm, st.box.children[1]); st.box.append(st.dui.stars); startDrive('gather', cfg.gather, 100); }
+  function gatherAsk() { drawDrive(st.box, 'หยิบมือถือ! ตอบคำถามของตัวเอง', 'ตอบถูก 3 ข้อติดกัน = ภารกิจพิเศษ · ได้เติมพลังเพิ่มและโล่ผู้พิทักษ์', false); st.dui.stars = h('div', { class: 'stars' }); st.dui.wall = st.walls; st.box.append(st.dui.stars); startDrive('gather', cfg.gather, 100); }
   // คนที่ยืนหน้าประตู: นักเรียนจริง (ห้องทดลองรวมตัวคอมด้วย)
   function actorsNow() {
-    st.actors = testing() ? mages : mages.filter((m) => m.human);
+    st.actors = players.size ? mages.filter((m) => m.human) : mages;
     st.won = new Set([...players.values()].filter((p) => p.missions > 0).map((p) => mages[p.mi]));
     st.asleep = st.actors.filter((m) => !Rite.woke(m)).length; Rite.swallow.actors = st.actors;
   }
@@ -275,42 +275,36 @@ const FT = (() => {
     if (u.stars) { const top = [...players.values(), ...(testing() ? mages.filter((m) => !m.human) : [])].filter((a) => a.score > 0).sort((a, b) => b.score - a.score).slice(0, 3), k2 = top.map((a) => a.name + a.score + a.streak + a.missions).join(); if (u.skey !== k2) { u.skey = k2; u.stars.replaceChildren(...top.map((a, i) => h('div', { class: 'star s' + i }, h('b', {}, i + 1), h('span', {}, a.name), h('em', {}, a.score + (a.missions ? ' · ภารกิจ ' + a.missions : '') + (a.streak >= 2 ? ' · ติดกัน ' + a.streak : ''))))); } }
     const key = drive.names.join(); if (u.key !== key) { u.key = key; u.feed.replaceChildren(...drive.names.map((n) => h('span', { class: 'chip' }, '✓ ' + n))); }
   }
-  // แรงกดดัน: เงามังกรกัดกินผนึกตลอดเวลา และจู่โจมเป็นระยะ ทั้งห้องต้องตอบถูกให้ทันเพื่อปัดป้อง
+  // หลุมดำโตตามเวลาของหลอดปัจจุบัน ยิ่งหลอดขาดมากยิ่งโตเร็ว
   function pressure(dt) {
-    const k = st.el / cfg.gather, m = MARKS[st.mark]; st.recoil = Math.max(0, st.recoil - dt);
-    if (st.el > 10) st.bar = Math.max(0, st.bar - (0.04 + 0.08 * k) * dt * (180 / cfg.gather));
-    const late = m ? m.at * cfg.gather - st.el : 99, danger = m && st.bar < m.need && late < 20;
-    if (!st.atk && st.el >= st.atkAt && cfg.gather - st.el > 12) { const need = Math.max(1, Math.round(mages.length * (0.25 + 0.15 * k))); st.atk = { t: 10, got: 0, need }; st.alarm.hidden = false; fx('growl', { g: 0.9, rate: 0.75 }); fx('boom', { g: 0.5, rate: 0.6 }); }
-    const a = st.atk;
-    if (a) {
-      a.t -= dt; st.alarm.className = 'alarm'; st.alarm.firstChild.style.width = Math.min(100, a.got / a.need * 100) + '%';
-      const asleep = st.asleep || 0;
-      st.alarm.lastChild.textContent = `เงามังกรจู่โจม! ตอบถูกอีก ${Math.max(0, a.need - a.got)} ครั้ง` + (asleep ? ` · ยังหลับ ${asleep} คน!` : '');
-      if (a.got >= a.need) { st.atk = null; st.atkAt = st.el + 18; st.recoil = 1.6; st.bar = Math.min(100, st.bar + 3); st.alarm.className = 'alarm win'; st.alarm.firstChild.style.width = '100%'; st.alarm.lastChild.textContent = 'ปัดป้องสำเร็จ! ผนึกแกร่งขึ้น'; st.hideAt = st.el + 2.5; gate.flash = 0.35; fx('safe', { g: 1 }); fx('boom', { g: 0.6, rate: 1.4 }); }
-      else if (a.t <= 0) { st.atk = null; st.atkAt = st.el + 20; st.cracks++; st.bar = Math.max(0, st.bar - 7); st.alarm.className = 'alarm lose'; st.alarm.lastChild.textContent = 'ผนึกร้าว! พลังหาย 7%'; st.hideAt = st.el + 2.5; gate.strike = { x: 320, t: 0, seed: st.cracks * 13 }; root.classList.remove('quake'); void root.offsetWidth; root.classList.add('quake'); fx('thunder', { g: 1 }); fx('roar_face', { g: 0.8 }); }
-    } else if (st.hideAt && st.el > st.hideAt) { st.alarm.hidden = true; st.hideAt = 0; }
-    const from = st.mark ? MARKS[st.mark - 1].at * cfg.gather : 0, seg = m ? Math.max(0, Math.min(1, (st.el - from) / (m.at * cfg.gather - from))) : 0;
-    const grow = !m ? 0 : st.bar >= m.need ? 0.06 : Math.min(1, seg * (0.55 + 0.6 * (1 - st.bar / m.need)) + (late < 10 ? (10 - late) * 0.03 : 0));
+    const left = segTime() - st.segEl, seg = st.segEl / segTime(), got = Math.max(0, Math.min(1, (st.bar - st.seg * 100 / SEG) / (100 / SEG)));
+    const grow = 0.06 + seg * (0.95 - 0.45 * got) + (left < 10 ? (10 - Math.max(0, left)) * 0.015 : 0);
     st.hole = (st.hole || 0) + (grow - (st.hole || 0)) * Math.min(1, dt * 2);
-    const want = a ? 1 - a.t / 10 * 0.6 : danger ? 0.75 : 0.12 + k * 0.3;
-    st.threat += (want - st.threat) * Math.min(1, dt * 3); st.danger = danger;
-    st.count = a && st.atk ? Math.ceil(a.t) : danger && late <= 10 && late > 0 ? Math.ceil(late) : 0;
-    if ((a || danger) && (st.beat -= dt) <= 0) { st.beat = (a ? a.t : late) < 5 ? 0.5 : 1; fx('land', { g: 0.35, rate: 0.55 }); }
+    st.danger = left < 20; st.count = left <= 10 && left > 0 ? Math.ceil(left) : 0;
+    if (st.danger && (st.beat -= dt) <= 0) { st.beat = left < 5 ? 0.5 : 1; fx('land', { g: 0.35, rate: 0.55 }); }
+  }
+  function gatherHud() {
+    const left = Math.max(0, segTime() - st.segEl);
+    st.bars.fill.style.width = st.bar + '%'; PX(st.bars.txt, Math.floor(st.bar) + '%', 'white');
+    PX(st.bars.time, `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`, left < 20 ? 'red' : 'gold');
+    if (st.el < (st.noteUntil || 0)) return PX(st.bars.next, `หลอดที่ ${st.seg} เต็ม! ไปต่อหลอดที่ ${st.seg + 1}`, 'green');
+    PX(st.bars.next, `หลอดที่ ${Math.min(SEG, st.seg + 1)}/${SEG} · เต็มไม่ทัน หลุมดำกลืน · โอกาสเหลือ ${3 - st.swallows}`, left < 20 ? 'fire' : 'white');
   }
   function gatherTick(dt) {
     if (st.full !== undefined) { st.full += dt; if (st.full > 3.5) startCineScene(); return; }
-    st.el += dt; driveTick(dt); pressure(dt); updateDrive(`ตอบถูกรวม ${drive.got} ครั้ง`);
-    const m = MARKS[st.mark], left = Math.max(0, cfg.gather - st.el);
-    st.bars.fill.style.width = st.bar + '%'; PX(st.bars.txt, Math.floor(st.bar) + '%', 'white'); PX(st.bars.time, `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`, left < 30 ? 'red' : 'gold');
-    if (m) PX(st.bars.next, st.bar >= m.need ? 'ผ่านขีดนี้แล้ว' : `ต้องถึง ${m.need}% ใน ${Math.max(0, Math.ceil(m.at * cfg.gather - st.el))} วิ`, st.bar >= m.need ? 'green' : 'fire');
-    const passed = st.el >= cfg.gather && st.bar >= MARKS[MARKS.length - 1].need && st.mark >= MARKS.length - 1;
-    if (st.bar >= 100 || passed) { st.full = 0; st.bonus = st.bar >= 100; st.atk = null; st.alarm.hidden = true; st.threat = 0; st.count = 0; endDrive(); fx('boom', { g: 0.9 }); fx('safe', { g: 1 }); gate.flash = 1; st.box.replaceChildren(T(st.bonus ? 'พลังเต็มผนึก!' : 'ผนึกสำเร็จ!', 'gold', 'font-size:3.4em', 'pop'), T(st.bonus ? 'มังกรออกมาพร้อมบาดแผล พลังชีวิตลดทันที' : 'พร้อมเผชิญหน้ามังกรแล้ว', 'green', 'font-size:1.3em')); return; }
-    if (m && st.el >= m.at * cfg.gather) { if (st.bar < m.need) return punish(st.mark); st.mark++; fx('safe', { g: 0.6 }); }
+    st.el += dt; st.segEl += dt; driveTick(dt); st.bar = Math.min(st.bar, target()); pressure(dt); updateDrive(`ตอบถูกรวม ${drive.got} ครั้ง`);
+    if (st.bar >= target() - 0.01) {   // หลอดเต็ม ไปหลอดต่อไปเลย ไม่ต้องรอหมดเวลา
+      st.bar = target(); st.seg++; st.segEl = 0; st.count = 0; st.danger = false; gate.flash = 0.45; fx('safe', { g: 1 }); fx('boom', { g: 0.6, rate: 1.4 });
+      if (st.seg >= SEG) { gatherHud(); st.full = 0; st.bonus = !st.swallows; endDrive(); fx('boom', { g: 0.9 }); gate.flash = 1; st.box.replaceChildren(T(st.bonus ? 'พลังเต็มผนึก!' : 'ผนึกสำเร็จ!', 'gold', 'font-size:3.4em', 'pop'), T(st.bonus ? 'ไม่โดนกลืนเลย! มังกรออกมาพร้อมบาดแผล' : 'พร้อมเผชิญหน้ามังกรแล้ว', 'green', 'font-size:1.3em')); return; }
+      st.noteUntil = st.el + 2.5;
+    }
+    gatherHud();
+    if (st.segEl >= segTime()) punish();
   }
-  // พลาดขีด = หลุมดำกลืนทุกคน · สองครั้งแรกชุบกลับมา (พลังที่สะสมยังอยู่) · ครั้งที่สามแพ้จริง
-  function punish(n) {
-    st.mark = n + 1; st.atk = null; st.threat = 0; st.count = 0; if (st.alarm) st.alarm.hidden = true;
-    st.swallows = (st.swallows || 0) + 1; const lose = n === 2 && !!cfg.hard; st.pun = { n, t: 0, lose, stage: 0 }; if (n === 2 && !cfg.hard) st.warnMod = -1;
+  // ไม่ทัน = หลุมดำกลืน แล้วย้อนเวลากลับมาเริ่มหลอดเดิมใหม่ (พลังที่สะสมยังอยู่) · ครั้งที่สามแพ้
+  function punish() {
+    st.swallows++; st.cracks = st.swallows; st.count = 0; st.danger = false;
+    const n = st.swallows - 1, lose = st.swallows >= 3 && !!cfg.hard; st.pun = { n, t: 0, lose, stage: 0 }; if (st.swallows >= 3 && !cfg.hard) st.warnMod = -1;
     endDrive();
     show('punish', h('div', { class: 'grow' }), h('div', { class: 'punish' }), h('div', { class: 'grow' }));
     fx('growl', { g: 1, rate: 0.55 }); fx('boom', { g: 0.9, rate: 0.45 });
@@ -318,12 +312,17 @@ const FT = (() => {
   function punishTick(dt) {
     const p = st.pun; p.t += dt;
     const box = document.querySelector('#fui .punish'), say = (title, col, sub) => box && box.replaceChildren(T(title, col, 'font-size:4.2em', 'pop'), T(sub, 'white', 'font-size:1.6em;margin-top:.5em'));
-    if (p.stage === 0 && p.t > 1.6) { p.stage = 1; say(p.lose ? 'หลุมดำกลืนสนาม!' : 'หลุมดำกลืนทุกคน!', p.lose ? 'red' : 'violet', p.lose ? 'ถูกกลืนครบสามครั้ง ศึกนี้จบแล้ว' : 'ความมืดปิดล้อม...'); fx('boom', { g: 1, rate: 0.6 }); fx('roar_big', { g: 0.8, rate: 0.8 }); }
-    if (p.stage === 1 && !p.lose && p.t > 3.8) { p.stage = 2; say('ชุบชีวิต!', 'gold', p.n === 0 ? 'พลังที่สะสมยังอยู่ · โดนกลืนได้อีก 2 ครั้ง' : p.n === 1 ? 'พลังที่สะสมยังอยู่ · โอกาสสุดท้ายแล้ว!' : 'ฝ่าออกมาได้ แต่เวลาหลบจะสั้นลง'); fx('safe', { g: 1 }); gate.flash = 0.6; }
-    if (p.t < (p.lose ? 5 : 6.5)) return;
+    if (p.stage === 0 && p.t > 1.6) { p.stage = 1; say(p.lose ? 'หลุมดำกลืนสนาม!' : 'หลุมดำกลืนทุกคน!', p.lose ? 'red' : 'violet', p.lose ? 'ถูกกลืนครบสามครั้ง ศึกนี้จบแล้ว' : 'ครั้งที่ ' + st.swallows + ' จาก 3'); fx('boom', { g: 1, rate: 0.6 }); fx('roar_big', { g: 0.8, rate: 0.8 }); }
+    if (p.stage === 1 && !p.lose && p.t > 3.8) {   // อาจารย์จอมเวทมาย้อนเวลา
+      p.stage = 2; const n = st.swallows, line = n === 1 ? 'ข้าจะให้โอกาสเจ้าอีกครั้ง' : n === 2 ? 'ครั้งนี้เป็นครั้งสุดท้ายแล้วนะ!' : 'ข้าช่วยได้เพียงเท่านี้ จงสู้ต่อไป';
+      const sub = n === 1 ? 'ย้อนเวลา! หลอดเดิมเริ่มใหม่ · โดนกลืนได้อีก 2 ครั้ง' : n === 2 ? 'ย้อนเวลา! ถ้าไม่ทันอีก จะไม่มีใครช่วยได้' : 'ประตูจะเปิด แต่เวลาหลบจะสั้นลง';
+      box && box.classList.add('sageon'); box && box.replaceChildren(h('div', { class: 'who' }, 'อาจารย์จอมเวท'), h('div', { class: 'line' }, line), h('div', { class: 'sub' }, sub)); fx('safe', { g: 1 }); fx('ui', { g: 1, rate: 0.5 }); gate.flash = 0.5;
+    }
+    if (p.t < (p.lose ? 5 : 11)) return;
+
     if (p.lose) return results(false, 'gate');
-    if (p.n === 2) return startCineScene();
-    const left = st; show('gather', h('div', { class: 'gtop' }, T('รวมพลังผนึกประตู', 'gold', 'font-size:1.9em'), left.bars.fill.parentNode, h('div', { class: 'row tight' }, left.bars.time, left.bars.next)), h('div', { class: 'grow' }), left.box, ...left.walls); st.pun = null; gatherAsk();
+    st.segEl = 0; st.hole = 0;
+    const left = st; show('gather', h('div', { class: 'gtop' }, T('รวมพลังผนึกประตู', 'gold', 'font-size:1.7em'), left.bars.fill.parentNode, h('div', { class: 'row tight' }, left.bars.time, left.bars.next)), h('div', { class: 'grow' }), left.box, ...left.walls); st.pun = null; gatherAsk(); gatherHud();
   }
 
   // ---------- ประตูเปิด → ฉากมังกรปรากฏ → สู้บอส ----------
@@ -405,8 +404,8 @@ const FT = (() => {
     const sc = scene; if (sc === 'boss' || sc === 'cine') return;
     const o = {};
     if (sc === 'lobby') o.shake = Math.min(1, players.size / 30);
-    if (sc === 'gather') { o.eyes = Math.max(0, st.threat || 0) * 0.9; o.quake = st.atk ? 1.2 : 0; o.shake = 0.2 + 0.6 * st.el / cfg.gather; o.rage = st.mark >= 2 ? 0.4 : 0; if (st.full !== undefined) { o.shake = 1; o.rage = 1; o.quake = 3; } }
-    if (sc === 'punish' && st.pun) { o.rage = 0.5; o.shake = 1; o.quake = st.pun.t < 2 ? 2.5 : 0; }
+    if (sc === 'gather') { o.lift = true; o.shake = 0.2 + 0.6 * (st.segEl || 0) / segTime(); o.rage = st.seg >= 2 || st.danger ? 0.4 : 0; if (st.full !== undefined) { o.shake = 1; o.rage = 1; o.quake = 3; } }
+    if (sc === 'punish' && st.pun) { o.lift = true; o.rage = 0.5; o.shake = 1; o.quake = st.pun.t < 2 ? 2.5 : 0; }
     if (sc === 'gate') { o.open = Math.min(1, st.gate / 2.6); o.rage = 1; o.shake = 1; o.quake = 1 + st.gate; o.eyes = Math.min(1, st.gate / 1.5); }
     if (sc === 'results') { o.shake = st.win ? 0 : 0.5; o.rage = st.win ? 0 : 0.7; o.eyes = st.win ? 0 : 1; }
     bq.setTransform(2, 0, 0, 2, 0, 0); bq.imageSmoothingEnabled = false;
