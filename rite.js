@@ -7,7 +7,7 @@ const Rite = (() => {
   const reset = () => { recs = new Map(); };
   // ตำแหน่งยืน: แถวล่างเต็มก่อน แถวบนซ้อนเหลื่อมกัน
   function spot(i, n) {
-    const cols = Math.max(8, Math.ceil(n / 4)), rows = Math.ceil(n / cols), row = Math.floor(i / cols), inRow = row === rows - 1 ? n - row * cols : cols, col = i - row * cols, gap = Math.min(76, 592 / cols);
+    const cols = Math.max(8, Math.ceil(n / 4)), rows = Math.ceil(n / cols), row = Math.floor(i / cols), inRow = row === rows - 1 ? n - row * cols : cols, col = i - row * cols, vis = Math.min(640, 360 * innerWidth / Math.max(1, innerHeight)), gap = Math.min(76, (vis - 40) / cols);   // จอ 4:3 ตัดขอบซ้ายขวา ต้องบีบแถวให้พอดีจอ
     return [CX + (col - (inRow - 1) / 2) * gap + (row % 2 ? gap * 0.22 : -gap * 0.22), 310 - (rows - 1 - row) * 33];
   }
   function beam(q, now, x, y, col, k, phase, lite) {
