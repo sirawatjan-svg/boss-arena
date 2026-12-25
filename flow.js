@@ -56,6 +56,7 @@ const FT = (() => {
   function streak(m, p, ok) {
     const who = p || m; if (!ok) { who.streak = 0; return; } who.streak = (who.streak || 0) + 1; if (who.streak % 3 || (!p && !testing())) return;
     announce(m.el, who.name, 'ตอบถูก ' + who.streak + ' ข้อติดกัน!', 'fire');
+    if (drive && drive.kind === 'gather') { st.bar = Math.min(100, st.bar + st.per * 4); Rite.add(m); fx('boom', { g: 0.5, rate: 1.5 }); }
     if (drive && drive.kind !== 'fallen') { if (p) p.miniDue = true; else if (Math.random() < 0.7) reward(m, null); }
   }
   function shield(m, p) { m.shield = (S.mode === 'warn' ? Math.max(0, S.warn - S.mt) : 0) + 8; hero(m.el, (p || m).name, 'โล่ผู้พิทักษ์!', 'เข้ามายืนชิด จะไม่โดนโจมตี'); fx('safe', { g: 0.6, rate: 0.8 }); }
@@ -131,7 +132,7 @@ const FT = (() => {
       p.seen = performance.now(); return;
     }
     if (!p) return; p.seen = performance.now();
-    if (d.t === 'joy') { const m = mages[p.mi]; if (m && m.ctrl) { const lock = scene !== 'boss' && scene !== 'lobby'; m.ctrl.x = lock ? 0 : Math.max(-1, Math.min(1, +d.x || 0)); m.ctrl.y = lock ? 0 : Math.max(-1, Math.min(1, +d.y || 0)); p.joyAt = performance.now(); } return; }
+    if (d.t === 'joy') { const m = mages[p.mi]; if (m && m.ctrl) { const lock = scene !== 'boss' && scene !== 'lobby'; m.ctrl.x = lock ? 0 : Math.max(-1, Math.min(1, +d.x || 0)); m.ctrl.y = lock ? 0 : Math.max(-1, Math.min(1, +d.y || 0)); p.joyAt = performance.now(); if (scene === 'boss' && isFinite(d.px) && isFinite(d.py)) m.remote = { x: +d.px, y: +d.py, at: p.joyAt }; } return; }
     if (d.t === 'ans' && drive && !drive.over && !paused && p.pq && d.q === p.pq.id && p.pq.pick === null && d.i >= 0 && d.i < p.pq.c.length) { const m = mages[p.mi]; if (!m) return; p.pq.pick = d.i; answered(m, d.i === p.pq.correct, p); sendOne(p); }
     if (d.t === 'mini' && drive && !drive.over && !paused && p.mini && d.id === p.mini.id) { const m = mages[p.mi]; p.mini = null; if (!m) return; reward(m, p); if (canAsk(m)) nextFor(p); else sendOne(p); return; }
     if (d.t === 'shield' && scene === 'boss' && !paused) { const m = mages[p.mi]; if (m && m.hp > 0 && p.shield > 0 && !(m.shield > 0) && (S.mode === 'warn' || S.mode === 'strike')) { p.shield--; shield(m, p); sendOne(p); } return; }
@@ -142,8 +143,7 @@ const FT = (() => {
     if (p) { const a = p.pq; a.ok = ok; a.gain = ok ? 100 + Math.round(50 * Math.max(0, 1 - a.el / cfg.qTime)) : 0; a.wait = ok ? 1.6 : 4; p.asked++; if (ok) { p.score += a.gain; p.correct++; } else wrong[a.src.text] = (wrong[a.src.text] || 0) + 1; }
     streak(m, p, ok); if (!p && ok) m.score += 100;
     if (!ok || !drive) return;
-    if (drive.kind === 'gather') { st.bar = Math.min(100, st.bar + st.per); Rite.add(m); }
-    if (drive.kind !== 'counter' || m.hp > 0) drive.got++;
+        if (drive.kind !== 'counter' || m.hp > 0) drive.got++;
     if (drive.kind === 'fallen' && m.hp <= 0) { m.hp = 1; m.inv = 3; }
     if (p) { drive.names.unshift(p.name); drive.names.length = Math.min(6, drive.names.length); }
     if (drive.el - drive.sfx > 0.25) { drive.sfx = drive.el; fx('safe', { g: 0.12, rate: 1.4 }); }
@@ -253,7 +253,7 @@ const FT = (() => {
     show('gather', h('div', { class: 'gtop' }, T('รวมพลังผนึกประตู', 'gold', 'font-size:1.7em'), bar, h('div', { class: 'row tight' }, st.bars.time, st.bars.next)), h('div', { class: 'grow' }), st.box, ...st.walls);
     gatherAsk();
   }
-  function gatherAsk() { drawDrive(st.box, 'หยิบมือถือ! ตอบคำถามของตัวเอง', 'ตอบถูก 3 ข้อติดกัน = ภารกิจพิเศษ · ได้เติมพลังเพิ่มและโล่ผู้พิทักษ์', false); st.dui.stars = h('div', { class: 'stars' }); st.dui.wall = st.walls; st.box.append(st.dui.stars); startDrive('gather', cfg.gather, 100); }
+  function gatherAsk() { drawDrive(st.box, 'หยิบมือถือ! ตอบคำถามของตัวเอง', 'ตอบถูกครบ 3 ข้อติดกัน ตัวละครจะใหญ่ขึ้นและยิงพลังเข้าผนึก · ได้โล่ผู้พิทักษ์', false); st.dui.stars = h('div', { class: 'stars' }); st.dui.wall = st.walls; st.box.append(st.dui.stars); startDrive('gather', cfg.gather, 100); }
   // คนที่ยืนหน้าประตู: นักเรียนจริง (ห้องทดลองรวมตัวคอมด้วย)
   function actorsNow() {
     st.actors = players.size ? mages.filter((m) => m.human) : mages;
@@ -432,7 +432,10 @@ const FT = (() => {
     bq.save(); bq.textAlign = 'center'; bq.textBaseline = 'middle'; bq.lineJoin = 'round';
     list.forEach((p, i) => {
       const row = Math.floor(i / cols), inRow = row === rows - 1 ? n - row * cols : cols, x = 320 + (i - row * cols - (inRow - 1) / 2) * gap + (rows > 1 ? (row % 2 ? gap * 0.14 : -gap * 0.14) : 0), y = (rows === 1 ? 286 : 308) - (rows - 1 - row) * step, c = CLASSES[p.cls];
-      Gate.glow(bq, x, y - 6, 20, c.col, 0.6); bq.drawImage(SHEETS[p.cls], 0, 140, 108, 140, x - 54 * s, y - 132 * s + Math.sin(now * 2.4 + i) * 0.8, 108 * s, 140 * s);
+      Gate.glow(bq, x, y - 6, 20, c.col, 0.6);
+      // หันหน้าออกจอเป็นหลัก นาน ๆ หมุนตัวโชว์ข้างและหลังทีหนึ่ง (แต่ละคนไม่พร้อมกัน)
+      const turn = (now + i * 1.7) % 9, row2 = turn < 7 ? 0 : turn < 7.4 || turn > 8.6 ? 2 : 1, flip = turn > 8.6;
+      bq.save(); bq.translate(x, 0); if (flip) bq.scale(-1, 1); bq.drawImage(SHEETS[p.cls], 0, row2 * 140, 108, 140, -54 * s, y - 132 * s + Math.sin(now * 2.4 + i) * 0.8, 108 * s, 140 * s); bq.restore();
       lobbyAt.push({ p, x, y: y - 60 * s, rx: Math.min(gap / 2, 30), ry: 66 * s });
       // ป้ายบนหัว 2 บรรทัด: ชื่อ + สายเวท
       const small = size - 1.5, th = size + small + 4, ty = y - 118 * s - th - 1, fit = (str, px) => { bq.font = '800 ' + px + 'px "Leelawadee UI", Tahoma, sans-serif'; let t2 = str; while (t2.length > 3 && bq.measureText(t2).width > gap - 6) t2 = t2.slice(0, -2) + '…'; return [t2, bq.measureText(t2).width]; };

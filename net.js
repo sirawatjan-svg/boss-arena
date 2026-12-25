@@ -75,7 +75,7 @@ const Net = (() => {
       let joyAt = 0, joyKey = '';
       send = (to, msg) => {
         if (!exists) return;   // ยังไม่มีห้อง ห้ามเขียน ไม่งั้นครูจองรหัสนี้ไม่ได้
-        if (msg.t === 'joy') { const now = Date.now(), key = msg.x + ',' + msg.y, stop = !msg.x && !msg.y; if (!stop && (now - joyAt < 110 || (key === joyKey && now - joyAt < 350))) return; joyAt = now; joyKey = key; }
+        if (msg.t === 'joy') { const now = Date.now(), key = msg.x + ',' + msg.y + ',' + msg.px + ',' + msg.py, stop = !msg.x && !msg.y; if (!stop && (now - joyAt < 110 || (key === joyKey && now - joyAt < 350))) return; joyAt = now; joyKey = key; }
         const k = { hello: 'h', joy: 'j', ans: 'a', leave: 'l', mini: 'm', shield: 'b' }[msg.t]; if (k) mine.child(k).set(pack(msg)).catch(() => {});
       };
     }

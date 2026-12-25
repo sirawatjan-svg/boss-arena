@@ -119,6 +119,8 @@ function update(dt) {
     m.inv = Math.max(0, m.inv - dt); m.shield = Math.max(0, (m.shield || 0) - dt); let tx = 0, ty = 0;
     if (finale()) { if (S.mode === 'win') { m.x += m.vx * dt; m.y += m.vy * dt; const q = Math.exp(-dt * 4); m.vx *= q; m.vy *= q; const u = (m.x - FLOOR.cx) / (FLOOR.rx * 0.9), v = (m.y - FLOOR.cy) / (FLOOR.ry * 0.88), r = Math.hypot(u, v); if (r > 1) { m.x = FLOOR.cx + u / r * FLOOR.rx * 0.9; m.y = FLOOR.cy + v / r * FLOOR.ry * 0.88; } } if (S.mode === 'lose' || S.mt < WT.dawn) m.dir = 'up'; m.move = 0; continue; }
     if (m.me) { tx = (keys.d || keys.arrowright || 0) - (keys.a || keys.arrowleft || 0) + joy.x + remote.x; ty = (keys.s || keys.arrowdown || 0) - (keys.w || keys.arrowup || 0) + joy.y + remote.y; const d = Math.hypot(tx, ty); if (d > 1) { tx /= d; ty /= d; } }
+    else if (m.remote && performance.now() - m.remote.at < 1200 && ['idle', 'warn', 'strike', 'after'].includes(S.mode)) {   // ตามตำแหน่งจากมือถือ
+      const dx = m.remote.x - m.x, dy = m.remote.y - m.y, d = Math.hypot(dx, dy); if (d > 0.5) { const v = Math.min(2.2, d / Math.max(0.001, m.speed * dt * 3)); tx = dx / d * v; ty = dy / d * v / 0.72; } }
     else if (m.ctrl) { tx = m.ctrl.x; ty = m.ctrl.y; const d = Math.hypot(tx, ty); if (d > 1) { tx /= d; ty /= d; } }
     else if ((S.mode === 'warn' || S.mode === 'strike') && (m.goal = botGoal(m, mages.indexOf(m)))) { const dx = m.goal.x - m.x, dy = m.goal.y - m.y, d = Math.hypot(dx, dy), v = Math.min(1, d / 10); if (d > 0.8) { tx = dx / d * v; ty = dy / d * v; } }
     const k = 1 - Math.exp(-dt * 11), sp2 = m.speed * (m.ice > 0 ? 0.35 : 1); m.vx += (tx * sp2 - m.vx) * k; m.vy += (ty * sp2 * 0.72 - m.vy) * k; m.x += m.vx * dt; m.y += m.vy * dt;   // เร่งและเบรกนุ่ม ๆ

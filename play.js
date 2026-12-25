@@ -30,7 +30,9 @@
   }
   setInterval(hello, 2000);
   setInterval(() => { const q = me && me.q; if (joined && q && picked !== null && pickedQ === q.id && q.pick === null && performance.now() - meAt > 600) send({ t: 'ans', q: q.id, i: picked }); }, 1500);
-  setInterval(() => { if (!joined) return; const x = joy.x + (keys.d || keys.arrowright || 0) - (keys.a || keys.arrowleft || 0), y = joy.y + (keys.s || keys.arrowdown || 0) - (keys.w || keys.arrowup || 0); if (x || y || joy.was) send({ t: 'joy', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, drop: true }); joy.was = !!(x || y); }, 66);
+  setInterval(() => { if (!joined) return; const [x, y] = stick(), moving = !!(x || y);
+    if (moving) report(); else if (joy.was) { report(); setTimeout(report, 250); } else if (own && view === 'dodge' && performance.now() - sentAt > 500) report();   // ยืนนิ่งก็ย้ำตำแหน่งไว้
+    joy.was = moving; }, 66);
 
   // ---------- หน้าจอแบบข้อความ ----------
   const btn = (label, fn, cls2 = '') => { const b = h('button', { class: 'btn ' + cls2, onclick: () => { vib(15); fn(); } }); b.append(T(label, 'white')); return b; };
@@ -59,6 +61,7 @@
   function questionScreen(q) {
     const mine = q.pick !== null ? q.pick : pickedQ === q.id ? picked : null, shown = q.ans >= 0, ok = shown && mine === q.ans, kind = S.drive.kind;
     return [T(shown ? (ok ? 'ถูกต้อง!' : mine < 0 ? 'หมดเวลา' : 'ยังไม่ถูก') : kind === 'fallen' ? 'ตอบถูก = ลุกขึ้นได้!' : kind === 'gather' ? 'ตอบเพื่อเติมพลัง' : 'ตอบเพื่อสวนกลับ', shown ? (ok ? 'green' : 'red') : 'gold', 'font-size:1.5em', shown ? 'pop' : ''),
+      kind === 'gather' && me ? h('div', { class: 'info', style: 'color:#ffe070;font-weight:800' }, shown && ok && me.streak && me.streak % 3 === 0 ? 'ครบ 3 ข้อ! ปล่อยพลังแล้ว ดูบนจอ' : `ตอบถูกติดกันอีก ${3 - (me.streak || 0) % 3} ข้อ จะปล่อยพลัง ` + '●'.repeat((me.streak || 0) % 3) + '○'.repeat(3 - (me.streak || 0) % 3)) : null,
       shown && ok ? T(`+${q.gain} คะแนน`, 'fire', 'font-size:1.3em', 'pop') : null,
       h('div', { class: 'qtext' }, q.text),
       h('div', { class: 'choices' }, ...q.c.map((c, i) => tap(h('button', { class: 'choice c' + i + (shown ? (i === q.ans ? ' right' : ' dim') : mine !== null ? (i === mine ? ' picked' : ' dim') : ''), }, h('b', {}, h('i', {}, 'กขคง'[i])), h('span', {}, c)), () => { if (shown || picked !== null && pickedQ === q.id || q.pick !== null || S.paused) return; picked = i; pickedQ = q.id; vib(25); send({ t: 'ans', q: q.id, i }); render(true); }))),
@@ -103,7 +106,7 @@
     const k = [v, noRoom, offline, q && q.id, q && q.ans, pickedQ, still ? '' : me && me.score, still ? '' : me && me.rank, hp <= 0, S && S.paused, S && S.g && S.g.finale, v === 'lobby' ? cls : '', me && me.mini && me.mini.id].join('|');
     if (force || k !== key) {
       const same = v === view; key = k; view = v;
-      const dodge = v === 'dodge'; cv.style.display = dodge ? 'block' : 'none'; app.style.display = dodge ? 'none' : 'flex'; if (!dodge) joy.x = joy.y = 0;
+      const dodge = v === 'dodge'; cv.style.display = dodge ? 'block' : 'none'; app.style.display = dodge ? 'none' : 'flex'; if (!dodge) { joy.x = joy.y = 0; own = null; }
       if (!dodge) {
         const kids = v === 'join' ? joinScreen() : v === 'wait' ? [h('div', { class: 'grow' }), T(offline ? 'ต่อเน็ตไม่ได้' : noRoom ? 'ไม่พบห้องนี้' : 'กำลังเชื่อมต่อ...', offline || noRoom ? 'red' : 'white', 'font-size:1.8em'), h('div', { class: 'info' }, offline ? 'ตรวจอินเทอร์เน็ต แล้วรีเฟรชหน้านี้' : noRoom ? 'ตรวจรหัส ' + room + ' กับจอใหญ่อีกครั้ง' : 'รอสัญญาณจากจอใหญ่ ห้อง ' + room), btn('เปลี่ยนรหัสห้อง', () => { mark(''); joined = false; render(true); }), h('div', { class: 'grow' })]
           : v === 'lobby' ? lobbyScreen() : v === 'mini' ? miniScreen() : v === 'q' ? questionScreen(q) : v === 'results' ? resultScreen()
@@ -125,17 +128,20 @@
   function say(str, x, y, size = 18, pal = 'gold') { const k = str + pal; let c = TXT[k]; if (!c) { const ws = THSEG ? [...THSEG.segment(str)].map((s) => s.segment) : [str], parts = ws.map((w) => pxWord(w, pal)), w = parts.reduce((a, p, i) => a + p.width - (i ? 4 : 0), 0); c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = 30; const q = c.getContext('2d'); let px = 0; for (const p of parts) { q.drawImage(p, px, 0); px += p.width - 4; } TXT[k] = c; } const z = Math.min(size / 17, (PW - 12) / c.width); g.imageSmoothingEnabled = false; g.drawImage(c, x - c.width * z / 2, y - 15 * z, c.width * z, 30 * z); g.imageSmoothingEnabled = true; }
   const area = (x, y) => { const a = x < FLOOR.cx - FLOOR.rx / 4 ? 'ซ้าย' : x > FLOOR.cx + FLOOR.rx / 4 ? 'ขวา' : 'กลาง', b = y < FLOOR.cy - FLOOR.ry / 4 ? 'บน' : y > FLOOR.cy + FLOOR.ry / 4 ? 'ล่าง' : ''; return a === 'กลาง' && !b ? 'กลางสนาม' : a + b; };
   function heart(x, y, s) { g.beginPath(); g.moveTo(x, y + s * 0.9); g.bezierCurveTo(x - s * 1.4, y - s * 0.1, x - s * 0.7, y - s * 1.1, x, y - s * 0.35); g.bezierCurveTo(x + s * 0.7, y - s * 1.1, x + s * 1.4, y - s * 0.1, x, y + s * 0.9); g.fill(); }
-  let own = null;
+  // ตำแหน่งของเราถือตามมือถือ: ขยับทันที หยุดทันที แล้วส่งตำแหน่งให้จอใหญ่เดินตาม (ไม่ดึงกลับ)
+  let own = null, sentAt = 0;
+  const stick = () => { let x = joy.x + (keys.d || keys.arrowright || 0) - (keys.a || keys.arrowleft || 0), y = joy.y + (keys.s || keys.arrowdown || 0) - (keys.w || keys.arrowup || 0); const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } return [Math.round(x * 100) / 100, Math.round(y * 100) / 100]; };
+  const report = () => { const [x, y] = stick(); sentAt = performance.now(); send({ t: 'joy', x, y, px: own ? Math.round(own.x * 10) / 10 : undefined, py: own ? Math.round(own.y * 10) / 10 : undefined, drop: true }); return x || y; };
   function predict(dt, mm, my, ice, suck) {
-    let x = joy.x + (keys.d || keys.arrowright || 0) - (keys.a || keys.arrowleft || 0), y = joy.y + (keys.s || keys.arrowdown || 0) - (keys.w || keys.arrowup || 0); const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
-    if (!own || suck > 0 || mm[3] <= 0 || Math.hypot(own.x - mm[0], own.y - mm[1]) > 80) own = { x: mm[0], y: mm[1] };
-    if (mm[3] > 0 && !(suck > 0)) {
-      const sp = (mm[2] === 0 ? 102 : 88) * (ice ? 0.35 : 1), moving = x || y, lead = 0.3;   // lead = เวลาที่ข้อมูลเดินทางไปกลับ
-      own.x += x * sp * dt; own.y += y * sp * 0.72 * dt;
-      const k = Math.min(1, dt * (moving ? 2.5 : 5)); own.x += (mm[0] + x * sp * lead - own.x) * k; own.y += (mm[1] + y * sp * 0.72 * lead - own.y) * k;
-      const u = (own.x - FLOOR.cx) / (FLOOR.rx * 0.9), v = (own.y - FLOOR.cy) / (FLOOR.ry * 0.88), r = Math.hypot(u, v); if (r > 1) { own.x = FLOOR.cx + u / r * FLOOR.rx * 0.9; own.y = FLOOR.cy + v / r * FLOOR.ry * 0.88; }
-      if (moving) my.walk += dt * 9;
-    }
+    const G = S.g, walk = ['idle', 'warn', 'strike', 'after'].includes(G.mode) && mm[3] > 0 && !(suck > 0);
+    if (!walk) { own = null; return; }   // ล้ม โดนดูด หรือฉากพิเศษ: ตามจอใหญ่
+    if (!own || Math.hypot(own.x - mm[0], own.y - mm[1]) > 130) own = { x: mm[0], y: mm[1] };
+    const [x, y] = stick(), sp = (mm[2] === 0 ? 102 : 88) * (ice ? 0.35 : 1);
+    own.x += x * sp * dt; own.y += y * sp * 0.72 * dt; if (x || y) my.walk += dt * 9;
+    if (G.sk === 'void' && G.mode === 'warn' && !mm[6]) { const dx = FLOOR.cx - own.x, dy = FLOOR.cy - own.y, d = Math.hypot(dx, dy) || 1, pull = 12 * Math.min(1, d / 30); own.x += dx / d * pull * dt; own.y += dy / d * pull * 0.72 * dt; }
+    const u = (own.x - FLOOR.cx) / (FLOOR.rx * 0.9), v = (own.y - FLOOR.cy) / (FLOOR.ry * 0.88), r = Math.hypot(u, v); if (r > 1) { own.x = FLOOR.cx + u / r * FLOOR.rx * 0.9; own.y = FLOOR.cy + v / r * FLOOR.ry * 0.88; }
+    for (const [a, b] of [[-0.95, 0.02], [0.95, 0.02], [-0.78, 0.54], [0.78, 0.54]]) { const px = FLOOR.cx + a * FLOOR.rx, py = FLOOR.cy + b * FLOOR.ry, dx = (own.x - px) / 24, dy = (own.y - py + 3) / 10, d = Math.hypot(dx, dy); if (d < 1 && d > 0.01) { own.x = px + dx / d * 24; own.y = py - 3 + dy / d * 10; } }
+    for (const hx of [76, 564]) { const dx = (own.x - hx) / 52, dy = (own.y - 236) / 22, d = Math.hypot(dx, dy); if (d < 1 && d > 0.01) { own.x = hx + dx / d * 52; own.y = 236 + dy / d * 22; } }
     my.x = own.x; my.y = own.y;
   }
   function dodge(dt) {
