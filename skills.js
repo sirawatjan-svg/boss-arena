@@ -70,7 +70,8 @@ function skillStart(id) {
     add(pat(false), { c: 'ice', show: 0.2, at: W0, dur: 0.7, wave: 0 }); S.two = Math.random() < 0.6; if (S.two) add(pat(true), { c: 'ice', show: W0 + 0.8, at: W0 + 3.6, dur: 0.7, wave: 1 });
     S.end = W0 + (S.two ? 5.6 : 2.2);
   } else {
-    const volley = (w, show, lock, at) => { const t = [0]; while (t.length < 11) { const i = Math.random() * mages.length | 0; if (!t.includes(i)) t.push(i); } t.forEach((i) => S.hz.push({ k: 'ell', x: mages[i].x, y: mages[i].y, rx: 40, ry: 17, c: 'star', follow: i, show, lockAt: lock, at, dur: 0.3, wave: w, p: 0, on: false })); };
+    const volley = (w, show, lock, at) => { // ล็อกเป้าได้ไม่เกินจำนวนคนในสนาม (เดิมวนหา 11 คนไม่รู้จบเมื่อคนน้อยกว่า 11 จอค้าง) ที่เหลือตกสุ่มลงลาน
+      const t = [0], rest = mages.map((_, i) => i).slice(1); while (t.length < 11 && rest.length) t.push(rest.splice(Math.random() * rest.length | 0, 1)[0]); t.forEach((i) => S.hz.push({ k: 'ell', x: mages[i].x, y: mages[i].y, rx: 40, ry: 17, c: 'star', follow: i, show, lockAt: lock, at, dur: 0.3, wave: w, p: 0, on: false })); for (let n = t.length; n < 11; n++) { const q = onFloor(0.85); S.hz.push({ k: 'ell', x: q.x, y: q.y, rx: 40, ry: 17, c: 'star', show, lockAt: lock, at, dur: 0.3, wave: w, p: 0, on: false }); } };
     volley(0, 0.3, W0 - 2.1, W0); volley(1, W0 + 0.15, W0 + 0.8, W0 + 2.4); volley(2, W0 + 2.2, W0 + 2.9, W0 + 4.5);
     S.end = W0 + 5.6;
   }
