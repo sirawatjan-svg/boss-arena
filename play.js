@@ -55,6 +55,13 @@
       S.paused ? T('ครูหยุดเกมชั่วคราว', 'white') : shown ? h('div', { class: 'info', style: 'color:#ffe9b0' }, (q.explain ? q.explain + ' · ' : '') + 'ข้อต่อไปกำลังมา') : null,
       h('div', { class: 'grow' }), shown ? null : h('div', { class: 'timer' }, h('div', { id: 'tm' }))];
   }
+  // ได้โล่ใหม่ = ฉลองบนมือถือตัวเอง ชื่อตัวใหญ่
+  let lastShield = null;
+  function cheer() {
+    const n = me ? me.shield || 0 : null; if (n === null) { lastShield = null; return; }
+    if (lastShield !== null && n > lastShield) { const el = h('div', { class: 'cheer' }, T('ภารกิจสำเร็จ!', 'white', 'font-size:1.6em'), T(me.name, 'gold', 'font-size:3em'), T('ได้โล่ผู้พิทักษ์ +1', 'green', 'font-size:1.3em')); document.body.append(el); vib([60, 40, 120]); setTimeout(() => el.remove(), 2200); }
+    lastShield = n;
+  }
   let mini = { id: 0, n: 0, x: 50, y: 50 };
   function miniScreen() {
     const M = me.mini; if (mini.id !== M.id) mini = { id: M.id, n: 0, x: 50, y: 50 };
@@ -81,6 +88,7 @@
   let key = '';
   function render(force) {
     const v = which(), q = me && me.q;
+    cheer();
     const k = [v, noRoom, offline, q && q.id, q && q.ans, pickedQ, me && me.score, me && me.rank, hp <= 0, S && S.paused, S && S.g && S.g.finale, v === 'lobby' ? cls : '', me && me.mini && me.mini.id].join('|');
     if (force || k !== key) {
       const same = v === view; key = k; view = v;
