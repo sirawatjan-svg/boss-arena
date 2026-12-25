@@ -70,5 +70,30 @@ const Sage = (() => {
     for (let i = 0; i < 40; i++) { const p = (t * 0.5 + i * 0.137) % 1, a = i * 2.4 - t * 2, d = 30 + (1 - p) * 150; q.globalAlpha = p * e; q.fillStyle = i % 3 ? '#7dffb8' : '#ffd86a'; q.fillRect(gx + Math.cos(a) * d * (1 - p), gy + Math.sin(a) * d * (1 - p), 2.5, 2.5); }
     q.restore();
   }
-  return { draw };
+  // เส้นเวลาขดวน: หมุนทวนเข็ม ดาวหางไหลย้อนจากวงนอกเข้าหาจุดเริ่ม แล้วบรรจบเป็นวงเดียว
+  function rewind(q, now, t, dur, seg) {
+    const p = Math.min(1, t / dur), done = t - dur, fade = done > 0 ? Math.max(0, 1 - done / 0.9) : 1;
+    if (fade <= 0) return;
+    const X = 320, Y = 118, TH = Math.PI * 7, at = (th) => { const rr = 6 + th * 8.6, a = th - now * 1.4 - t * 3; return [X + Math.cos(a) * rr * 1.25, Y + Math.sin(a) * rr * 0.78]; };
+    q.save();
+    q.globalAlpha = 0.14 * fade; q.fillStyle = '#2fe0a0'; q.fillRect(0, 0, 640, 360);
+    q.globalAlpha = 0.2 * fade; q.fillStyle = '#001a10'; for (let y = 360 - (now * 240) % 9; y > 0; y -= 9) q.fillRect(0, y, 640, 2);   // เส้นกวาดเหมือนเทปกรอกลับ
+    q.globalCompositeOperation = 'lighter'; q.lineCap = 'round'; q.lineJoin = 'round';
+    const path = (a0, a1) => { q.beginPath(); for (let th = a0; th <= a1; th += 0.16) q.lineTo(...at(th)); q.stroke(); };
+    const head = TH * (1 - p * p * (3 - 2 * p));
+    q.globalAlpha = 0.35 * fade; q.strokeStyle = '#3fbf8a'; q.lineWidth = 1.5; path(0, head);
+    q.globalAlpha = 0.45 * fade; q.strokeStyle = '#2fe0a0'; q.lineWidth = 7; path(head, TH); q.globalAlpha = 0.95 * fade; q.strokeStyle = '#d8ffe8'; q.lineWidth = 2; path(head, TH);
+    for (let th = 0.6, i = 0; th < TH; th += 0.9, i++) { const [x, y] = at(th), lit = th >= head; q.globalAlpha = (lit ? 1 : 0.4) * fade; q.fillStyle = lit ? '#ffe070' : '#5fae8a'; q.beginPath(); q.moveTo(x, y - 4); q.lineTo(x + 4, y); q.lineTo(x, y + 4); q.lineTo(x - 4, y); q.fill(); }
+    q.globalAlpha = 1; const [hx, hy] = at(head); if (p < 1) Gate.glow(q, hx, hy, 26, '#eafff4', 1);
+    Gate.glow(q, X, Y, 24 + Math.sin(now * 9) * 4, '#ffd65a', 0.9 * fade);   // จุดเดิม
+    if (done > 0) { const k = done / 0.9; q.globalAlpha = fade; q.strokeStyle = '#fff0b0'; q.lineWidth = 6 * fade + 1; q.beginPath(); q.ellipse(X, Y, k * 420, k * 260, 0, 0, 7); q.stroke(); Gate.glow(q, X, Y, 130, '#fff8d0', fade); }
+    // เลขเวลาไหลกลับจาก 0:00 ไปเต็มหลอด
+    q.globalCompositeOperation = 'source-over'; q.globalAlpha = fade; const sec = Math.round(seg * p), txt = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+    q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 6; q.strokeStyle = '#03140d';
+    q.font = '900 38px "Leelawadee UI", Tahoma, sans-serif'; q.strokeText(txt, 104, 66); q.fillStyle = done > 0 ? '#ffe070' : '#d8ffe8'; q.fillText(txt, 104, 66);
+    q.font = '900 15px "Leelawadee UI", Tahoma, sans-serif'; const label = done > 0 ? 'กลับมาที่จุดเดิม' : 'ย้อนเวลา'; q.lineWidth = 4; q.strokeText(label, 104, 96); q.fillText(label, 104, 96);
+    if (done <= 0) { q.fillStyle = '#7dffb8'; for (const x of [34, 46]) { q.beginPath(); q.moveTo(x, 96); q.lineTo(x + 11, 89); q.lineTo(x + 11, 103); q.fill(); } }
+    q.restore();
+  }
+  return { draw, rewind };
 })();

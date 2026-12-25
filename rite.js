@@ -83,13 +83,15 @@ const Rite = (() => {
     q.restore();
   }
   // ฉากกลืน: หลุมขยายเต็มจอ ตัวละครถูกดูดหมุนเข้าไป แล้ว (ถ้าไม่ใช่ครั้งสุดท้าย) ดีดกลับออกมา
+  const REW = 3.4;   // ช่วงเวลาหมุนย้อน
   function swallow(q, now, t, lose, sheets) {
-    const back = !lose && t > 3.8, z = back ? Math.max(0, 1 - (t - 3.8) / 1.1) : Math.min(1, t / 1.6), R = 20 + z * z * 420;
+    const back = !lose && t > 3.8, p = back ? Math.min(1, (t - 3.8) / REW) : 0, z = back ? 1 - p * p * (3 - 2 * p) : Math.min(1, t / 1.6), R = 20 + z * z * 420;
     if (z > 0) hole(q, now, 1, CX, CY, R);
     if (back) Sage.draw(q, now, t - 3.8);
     const list = swallow.actors || [], u = back ? z : Math.min(1, t / 1.5);
-    if (sheets && u < 1) list.forEach((m, i) => { const [x, y] = spot(i, list.length), a = u * u * 6 + (i % 5) * u * 0.3, dx = (x - CX) * (1 - u), dy = (y - 20 - CY) * (1 - u), s = 0.29 * (1 - u * 0.8); q.save(); q.translate(CX + dx * Math.cos(a) - dy * Math.sin(a), CY + dx * Math.sin(a) + dy * Math.cos(a)); q.rotate(a); q.drawImage(sheets[m.el], 0, 140, 108, 140, -54 * s, -70 * s, 108 * s, 140 * s); q.restore(); });
-    if (back && t < 4.4) { q.fillStyle = 'rgba(255,240,200,' + (1 - (t - 3.8) / 0.6) * 0.8 + ')'; q.fillRect(0, 0, 640, 360); }
+    // ตอนย้อนเวลามีเงาตามหลัง เห็นเส้นทางที่ถูกดูดเล่นกลับ
+    if (sheets && u < 1) list.forEach((m, i) => { const [x, y] = spot(i, list.length); for (const g of back && u > 0.01 ? [2, 1, 0] : [0]) { const v = Math.min(0.98, u + g * 0.07), an = v * v * 6 + (i % 5) * v * 0.3, dx = (x - CX) * (1 - v), dy = (y - 20 - CY) * (1 - v), s = 0.29 * (1 - v * 0.8); q.save(); q.globalAlpha = g ? 0.3 / g : 1; q.translate(CX + dx * Math.cos(an) - dy * Math.sin(an), CY + dx * Math.sin(an) + dy * Math.cos(an)); q.rotate(an); q.drawImage(sheets[m.el], 0, 140, 108, 140, -54 * s, -70 * s, 108 * s, 140 * s); q.restore(); } });
+    if (back) Sage.rewind(q, now, t - 3.8, REW, swallow.segTime || 60);
   }
   const woke = (m) => !!recs.get(m)?.woke;
   return { add, draw, reset, swallow, woke };

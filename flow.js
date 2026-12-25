@@ -315,9 +315,12 @@ const FT = (() => {
     if (p.stage === 0 && p.t > 1.6) { p.stage = 1; say(p.lose ? 'หลุมดำกลืนสนาม!' : 'หลุมดำกลืนทุกคน!', p.lose ? 'red' : 'violet', p.lose ? 'ถูกกลืนครบสามครั้ง ศึกนี้จบแล้ว' : 'ครั้งที่ ' + st.swallows + ' จาก 3'); fx('boom', { g: 1, rate: 0.6 }); fx('roar_big', { g: 0.8, rate: 0.8 }); }
     if (p.stage === 1 && !p.lose && p.t > 3.8) {   // อาจารย์จอมเวทมาย้อนเวลา
       p.stage = 2; const n = st.swallows, line = n === 1 ? 'ข้าจะให้โอกาสเจ้าอีกครั้ง' : n === 2 ? 'ครั้งนี้เป็นครั้งสุดท้ายแล้วนะ!' : 'ข้าช่วยได้เพียงเท่านี้ จงสู้ต่อไป';
-      const sub = n === 1 ? 'ย้อนเวลา! หลอดเดิมเริ่มใหม่ · โดนกลืนได้อีก 2 ครั้ง' : n === 2 ? 'ย้อนเวลา! ถ้าไม่ทันอีก จะไม่มีใครช่วยได้' : 'ประตูจะเปิด แต่เวลาหลบจะสั้นลง';
+      const sub = n === 1 ? 'เริ่มหลอดเดิมใหม่ · เหลืออีก 2 ครั้ง' : n === 2 ? 'ถ้าไม่ทันอีก จะไม่มีใครช่วยได้' : 'ประตูจะเปิด แต่เวลาหลบจะสั้นลง';
       box && box.classList.add('sageon'); box && box.replaceChildren(h('div', { class: 'who' }, 'อาจารย์จอมเวท'), h('div', { class: 'line' }, line), h('div', { class: 'sub' }, sub)); fx('safe', { g: 1 }); fx('ui', { g: 1, rate: 0.5 }); gate.flash = 0.5;
     }
+    if (!p.lose && p.t > 3.8 && p.t < 7.2 && (p.tick = (p.tick || 0) - dt) <= 0) { const k = (p.t - 3.8) / 3.4; p.tick = 0.26 - 0.18 * Math.sin(k * Math.PI); fx('ui', { g: 0.55, rate: 1.6 - k }); }   // เสียงติ๊กย้อนเข็ม
+    if (!p.lose && !p.met && p.t >= 7.2) { p.met = true; fx('safe', { g: 1 }); fx('boom', { g: 0.5, rate: 1.3 }); }
+    Rite.swallow.segTime = Math.round(segTime());
     if (p.t < (p.lose ? 5 : 11)) return;
 
     if (p.lose) return results(false, 'gate');
