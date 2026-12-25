@@ -17,7 +17,7 @@ function startFinale(kind) {
 }
 function resetGame() {
   mages.forEach((m) => { m.burn = undefined; });
-  FIN.fired = {}; FIN.bits = []; FIN.gone = 0; FIN.shots = []; FIN.rings = []; S.boss = 100; S.bossShow = 100; S.phase = 1; S.pick = 0; S.safes = []; S.hz = []; S.fx = []; S.bolts = []; S.msg = ''; S.hurt = 0;
+  FIN.fired = {}; FIN.bits = []; FIN.gone = 0; FIN.shots = []; FIN.rings = []; S.boss = 100; S.bossShow = 100; S.phase = 1; S.pick = 0; S.bag = []; S.safes = []; S.hz = []; S.fx = []; S.bolts = []; S.msg = ''; S.hurt = 0;
   mages.forEach((m) => { const p = onFloor(0.8); Object.assign(m, { x: p.x, y: p.y, vx: 0, vy: 0, hp: 2, inv: 0, ice: 0, z: 0, down: 0 }); });
   $('title').classList.remove('show', 'end'); setMode('idle'); S.freeze = 0; C.pops = []; C.bits = []; C.ban = null; PH.bits = [];
 }

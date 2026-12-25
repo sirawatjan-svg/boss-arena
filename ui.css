@@ -26,3 +26,7 @@
 .choice.picked{border-color:var(--gold);box-shadow:0 0 0 3px var(--ink),0 0 22px var(--gold)}
 input,textarea,select{font:700 1em 'Leelawadee UI',Tahoma,sans-serif;background:#0a0518;color:#fff;border:3px solid var(--line);padding:.45em .6em;outline:none}
 input:focus,textarea:focus{border-color:var(--gold)}
+
+/* ภารกิจพิเศษบนมือถือ */
+.pad{position:relative;width:100%;height:18em;flex:none;background:#0a0518cc;border:3px solid var(--gold2)}
+.orb{position:absolute;width:5em;height:5em;margin:-2.5em 0 0 -2.5em;border-radius:50%;border:4px solid #fff;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 45%,#1a0626);box-shadow:0 0 24px var(--c);cursor:pointer;touch-action:none;padding:0}

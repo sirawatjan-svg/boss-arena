@@ -48,7 +48,7 @@ const Net = (() => {
       ({ ref, room } = await claim(db, uid, room));
       const seen = {};
       const take = (snap) => { const pid = snap.key, v = snap.val() || {}, mem = seen[pid] || (seen[pid] = {});
-        for (const k of ['h', 'j', 'a', 'l']) { const d = v[k] && unpack(v[k]); if (d && mem[k] !== d.n) { mem[k] = d.n; onMsg(pid, d.m); } } };
+        for (const k of ['h', 'j', 'a', 'l', 'm', 'b']) { const d = v[k] && unpack(v[k]); if (d && mem[k] !== d.n) { mem[k] = d.n; onMsg(pid, d.m); } } };
       listen(ref.child('msg'), 'child_added', take); listen(ref.child('msg'), 'child_changed', take);
       listen(ref.child('msg'), 'child_removed', (snap) => { delete seen[snap.key]; onMsg(snap.key, { t: 'gone' }); });
       let lastS = null, lastAt = 0; const lastMe = {};
@@ -76,7 +76,7 @@ const Net = (() => {
       send = (to, msg) => {
         if (!exists) return;   // ยังไม่มีห้อง ห้ามเขียน ไม่งั้นครูจองรหัสนี้ไม่ได้
         if (msg.t === 'joy') { const now = Date.now(), key = msg.x + ',' + msg.y, stop = !msg.x && !msg.y; if (!stop && (now - joyAt < 110 || (key === joyKey && now - joyAt < 350))) return; joyAt = now; joyKey = key; }
-        const k = { hello: 'h', joy: 'j', ans: 'a', leave: 'l' }[msg.t]; if (k) mine.child(k).set(pack(msg)).catch(() => {});
+        const k = { hello: 'h', joy: 'j', ans: 'a', leave: 'l', mini: 'm', shield: 'b' }[msg.t]; if (k) mine.child(k).set(pack(msg)).catch(() => {});
       };
     }
     return { local: false, online: true, info: null, room, send, close: () => { for (const off of offs) off(); if (!host) ref.child('msg/' + id).remove().catch(() => {}); } };

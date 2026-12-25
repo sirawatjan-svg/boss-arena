@@ -2,6 +2,7 @@
 // มือถือนักเรียน: เข้าห้อง → เลือกอาชีพ → ตอบคำถาม → เดินหลบ → ดูอันดับ
 (() => {
   const app = document.getElementById('app'), bg = document.getElementById('bg'), bq = bg.getContext('2d'), cv = document.getElementById('cv'), g = cv.getContext('2d', { alpha: false });
+  const SHIELD = { x: 312, y: 560, r: 40 };
   const PW = 360, PH = 640, ZOOM = 1.08, VIEW = { y: 96, h: 272 }, STICK = { x: 180, y: 508, r: 80 };
   const fit = () => { const k = Math.min(innerWidth / PW, innerHeight / PH); cv.style.width = PW * k + 'px'; cv.style.height = PH * k + 'px'; };
   addEventListener('resize', fit); fit();
@@ -54,6 +55,14 @@
       S.paused ? T('ครูหยุดเกมชั่วคราว', 'white') : shown ? h('div', { class: 'info', style: 'color:#ffe9b0' }, (q.explain ? q.explain + ' · ' : '') + 'ข้อต่อไปกำลังมา') : null,
       h('div', { class: 'grow' }), shown ? null : h('div', { class: 'timer' }, h('div', { id: 'tm' }))];
   }
+  let mini = { id: 0, n: 0, x: 50, y: 50 };
+  function miniScreen() {
+    const M = me.mini; if (mini.id !== M.id) mini = { id: M.id, n: 0, x: 50, y: 50 };
+    const done = () => mini.n >= M.need, count = T(done() ? 'สำเร็จ!' : `${mini.n}/${M.need}`, done() ? 'green' : 'gold', 'font-size:2.4em'), orb = h('button', { class: 'orb' }), place = () => { orb.style.left = mini.x + '%'; orb.style.top = mini.y + '%'; orb.style.setProperty('--c', CLASSES[mini.n % 4].col); };
+    orb.addEventListener('pointerdown', (e) => { e.preventDefault(); if (done() || S.paused) return; mini.n++; vib(30); if (done()) { send({ t: 'mini', id: M.id }); orb.remove(); PX(count, 'สำเร็จ!', 'green'); return; } mini.x = 12 + Math.random() * 76; mini.y = 12 + Math.random() * 76; place(); PX(count, `${mini.n}/${M.need}`, 'gold'); });
+    place();
+    return [T('ภารกิจพิเศษ!', 'fire', 'font-size:2em', 'pop'), h('div', { class: 'info' }, 'แตะดวงธาตุให้ครบ ' + M.need + ' ดวง'), count, h('div', { class: 'pad' }, done() ? null : orb), h('div', { class: 'timer' }, h('div', { id: 'tm' }))];
+  }
   function textScreen(title, sub, pal = 'gold', extra) { return [h('div', { class: 'grow' }), T(title, pal, 'font-size:2.3em', 'pop'), sub ? h('div', { class: 'info mid' }, sub) : null, hero(true), extra || null, me ? T(`คะแนน ${me.score}`, 'violet', 'font-size:1.2em') : null, h('div', { class: 'grow' })]; }
   function resultScreen() {
     const r = S.res || { top: [] }, top3 = me && me.rank <= 3;
@@ -63,6 +72,7 @@
     if (!joined) return 'join';
     if (!S || noRoom || performance.now() - got > (net && net.online ? 9000 : 5000)) return 'wait';
     if (S.sc === 'results') return 'results';
+    if (S.drive && !S.drive.over && me && me.mini) return 'mini';
     if (S.drive) return S.drive.over ? 'over' : me && me.q ? 'q' : 'help';
     if (S.sc === 'boss' && S.g && !S.g.cine && !S.g.finale) return 'dodge';
     if (['home', 'settings', 'lobby'].includes(S.sc)) return 'lobby';
@@ -71,21 +81,21 @@
   let key = '';
   function render(force) {
     const v = which(), q = me && me.q;
-    const k = [v, noRoom, offline, q && q.id, q && q.ans, pickedQ, me && me.score, me && me.rank, hp <= 0, S && S.paused, S && S.g && S.g.finale, v === 'lobby' ? cls : ''].join('|');
+    const k = [v, noRoom, offline, q && q.id, q && q.ans, pickedQ, me && me.score, me && me.rank, hp <= 0, S && S.paused, S && S.g && S.g.finale, v === 'lobby' ? cls : '', me && me.mini && me.mini.id].join('|');
     if (force || k !== key) {
       const same = v === view; key = k; view = v;
       const dodge = v === 'dodge'; cv.style.display = dodge ? 'block' : 'none'; app.style.display = dodge ? 'none' : 'flex'; if (!dodge) joy.x = joy.y = 0;
       if (!dodge) {
         const kids = v === 'join' ? joinScreen() : v === 'wait' ? [h('div', { class: 'grow' }), T(offline ? 'ต่อเน็ตไม่ได้' : noRoom ? 'ไม่พบห้องนี้' : 'กำลังเชื่อมต่อ...', offline || noRoom ? 'red' : 'white', 'font-size:1.8em'), h('div', { class: 'info' }, offline ? 'ตรวจอินเทอร์เน็ต แล้วรีเฟรชหน้านี้' : noRoom ? 'ตรวจรหัส ' + room + ' กับจอใหญ่อีกครั้ง' : 'รอสัญญาณจากจอใหญ่ ห้อง ' + room), btn('เปลี่ยนรหัสห้อง', () => { mark(''); joined = false; render(true); }), h('div', { class: 'grow' })]
-          : v === 'lobby' ? lobbyScreen() : v === 'q' ? questionScreen(q) : v === 'results' ? resultScreen()
+          : v === 'lobby' ? lobbyScreen() : v === 'mini' ? miniScreen() : v === 'q' ? questionScreen(q) : v === 'results' ? resultScreen()
           : v === 'over' ? textScreen(S.drive.bar >= 100 ? 'พลังเต็มแล้ว!' : 'พลังยังไม่พอ', 'ดูบนจอ!', S.drive.bar >= 100 ? 'green' : 'red') : v === 'help' ? textScreen(S.drive.kind === 'fallen' ? 'เพื่อนกำลังตอบ' : 'เตรียมตอบ', S.drive.kind === 'fallen' ? 'ส่งใจให้เพื่อนที่ล้ม!' : 'คำถามกำลังมา', 'violet')
           : v === 'gather' ? textScreen('เตรียมรวมพลัง', 'ดูคำถามข้อต่อไป') : v === 'punish' ? textScreen('ดูบนจอ!', 'บางสิ่งกำลังโกรธ', 'red') : v === 'gate' || v === 'cine' ? textScreen('ดูบนจอ!', 'ประตูเปิดแล้ว...', 'fire')
           : S && S.g && S.g.finale ? textScreen('ดูบนจอ!', 'ฉากตัดสินศึก', 'gold') : textScreen('ดูบนจอ!', 'มังกรกำลังเปลี่ยนร่าง', 'fire');
         const top = app.scrollTop; app.replaceChildren(...kids.filter(Boolean)); app.scrollTop = same ? top : 0;
-        if (S && S.drive && (v === 'q' || v === 'help' || v === 'over')) app.prepend(h('div', { class: 'power' }, h('div', { id: 'pw' }), h('b', { id: 'pwt' })));
+        if (S && S.drive && (v === 'q' || v === 'help' || v === 'over' || v === 'mini')) app.prepend(h('div', { class: 'power' }, h('div', { id: 'pw' }), h('b', { id: 'pwt' })));
       }
     }
-    if (S) { const pw = document.getElementById('pw'), tm = document.getElementById('tm'); if (pw && S.drive) { pw.style.width = S.drive.bar + '%'; document.getElementById('pwt').textContent = (S.drive.kind === 'gather' ? 'พลังผนึก ' : S.drive.kind === 'counter' ? 'พลังสวนกลับ ' : 'คนที่ยืนได้ ') + S.drive.bar + '%'; } if (tm && q) tm.style.width = Math.max(0, q.left - (S.paused ? 0 : (performance.now() - meAt) / 1000)) / q.time * 100 + '%'; }
+    if (S) { const pw = document.getElementById('pw'), tm = document.getElementById('tm'); if (pw && S.drive) { pw.style.width = S.drive.bar + '%'; document.getElementById('pwt').textContent = (S.drive.kind === 'gather' ? 'พลังผนึก ' : S.drive.kind === 'counter' ? 'พลังสวนกลับ ' : 'คนที่ยืนได้ ') + S.drive.bar + '%'; } const c = view === 'mini' ? me && me.mini : q; if (tm && c) tm.style.width = Math.max(0, c.left - (S.paused ? 0 : (performance.now() - meAt) / 1000)) / c.time * 100 + '%'; }
   }
   setInterval(() => render(false), 100);
   // รีเฟรชหรือเผลอปิดแอปกลางเกม กลับเข้าห้องเดิมเองไม่ต้องกดใหม่
@@ -101,14 +111,14 @@
     g.setTransform(2, 0, 0, 2, 0, 0); g.fillStyle = '#040814'; g.fillRect(0, 0, PW, PH);
     while (pos.length < M.length) pos.push({ x: M[pos.length][0], y: M[pos.length][1], walk: 0 });
     M.forEach((m, i) => { const p = pos[i], k = Math.min(1, dt * 14); p.x += (m[0] - p.x) * k; p.y += (m[1] - p.y) * k; p.walk += dt * (m[5] ? 9 : 0); });
-    const mm = M[mi], my = pos[mi], safe = !!mm[6], near = mm[7] ? [mm[7], mm[8]] : null, ice = !!mm[9], suck = mm[10] || 0;
+    const mm = M[mi], my = pos[mi], safe = !!mm[6] || !!mm[11], near = mm[7] ? [mm[7], mm[8]] : null, ice = !!mm[9], suck = mm[10] || 0;
     const tx = my.x, ty = 264 + (my.y - 264) * 0.2; if (!cam) cam = { x: tx, y: ty }; cam.x += (tx - cam.x) * Math.min(1, dt * 8); cam.y += (ty - cam.y) * Math.min(1, dt * 8);
     const sx = (x) => 180 + (x - cam.x) * ZOOM, sy = (y) => VIEW.y + VIEW.h / 2 + (y - cam.y) * ZOOM;
     g.save(); g.beginPath(); g.rect(0, VIEW.y, PW, VIEW.h); g.clip(); g.translate(180, VIEW.y + VIEW.h / 2); if (suck > 0) { g.rotate(Math.sin(suck * 3) * suck * 1.4); g.scale(1 - suck * 0.35, 1 - suck * 0.35); } g.scale(ZOOM, ZOOM); g.translate(-cam.x, -cam.y);
     g.fillStyle = '#120822'; g.fillRect(cam.x - 200, cam.y - 200, 400, 400); g.drawImage(art.floor, 0, 0, 640, 360);
     for (const hz of G.hz || []) drawHazard(g, hz, t);
     for (const s of G.safes) { const z = art.zone; g.globalAlpha = 0.82 + 0.18 * Math.sin(t * 5); g.drawImage(z, s[0] - z.width / 4, s[1] - z.height / 4, z.width / 2, z.height / 2); } g.globalAlpha = 1;
-    M.map((m, i) => i).sort((a, b) => pos[a].y - pos[b].y).forEach((i) => { const m = M[i], p = pos[i], set = art.mage[m[2]][m[4]] || art.mage[m[2]].down, img = set[m[5] ? 1 + (Math.floor(p.walk) % 6) : 0]; if (i === mi) { g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(p.x, p.y, 17, 7, 0, 0, 7); g.stroke(); g.fillStyle = ELEM[m[2]].m + '40'; g.fill(); } g.globalAlpha = m[3] <= 0 ? 0.35 : i === mi ? 1 : 0.8; g.drawImage(img, p.x - 22.4, p.y - 54, 46.4, 60.2); g.globalAlpha = 1; });
+    M.map((m, i) => i).sort((a, b) => pos[a].y - pos[b].y).forEach((i) => { const m = M[i], p = pos[i], set = art.mage[m[2]][m[4]] || art.mage[m[2]].down, img = set[m[5] ? 1 + (Math.floor(p.walk) % 6) : 0]; if (i === mi) { g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(p.x, p.y, 17, 7, 0, 0, 7); g.stroke(); g.fillStyle = ELEM[m[2]].m + '40'; g.fill(); } g.globalAlpha = m[3] <= 0 ? 0.35 : i === mi ? 1 : 0.8; const z = m[11] ? 1.45 : 1; if (m[11]) { g.fillStyle = '#ffe06040'; g.strokeStyle = '#ffe27a'; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x, p.y, 46, 28, 0, 0, 7); g.fill(); g.stroke(); } g.drawImage(img, p.x - 22.4 * z, p.y - 54 * z, 46.4 * z, 60.2 * z); g.globalAlpha = 1; });
     g.fillStyle = '#ffd65a'; const ay = my.y - 58 + Math.sin(t * 5) * 1.5; g.beginPath(); g.moveTo(my.x - 6, ay); g.lineTo(my.x + 6, ay); g.lineTo(my.x, ay + 7); g.fill();
     g.restore();
     const warn = G.mode === 'warn', strike = G.mode === 'strike', sk = SKILLS.find((k) => k.id === G.sk) || SKILLS[0], danger = (warn || (strike && G.sk !== 'bolt')) && !safe;
@@ -124,13 +134,14 @@
     say('คุณอยู่: ' + area(mm[0], mm[1]), 112, 390, 17, 'white');
     for (let i = 0; i < 2; i++) { g.fillStyle = i < hp ? '#ff4668' : '#4a2440'; heart(292 + i * 36, 390, 13); }
     g.beginPath(); g.arc(STICK.x, STICK.y, STICK.r, 0, 7); g.fillStyle = '#ffffff14'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffd97a99'; g.stroke(); g.beginPath(); g.arc(STICK.x + joy.x * 46, STICK.y + joy.y * 46, 31, 0, 7); g.fillStyle = '#ffd97acc'; g.fill();
-    say(me.name, 180, 616, 18, 'violet');
+    say(me.name, mm[11] ? 150 : 180, 616, mm[11] ? 30 : 18, mm[11] ? 'gold' : 'violet');
+    if ((warn || strike) && hp > 0 && (me.shield > 0 || mm[11])) { if (!mm[11]) say('กดโล่ตอนใกล้โดน', 180, 414, 14, 'gold'); const on = me.shield > 0 && !mm[11]; g.beginPath(); g.arc(SHIELD.x, SHIELD.y, SHIELD.r + (on ? Math.sin(t * 8) * 2 : 0), 0, 7); g.fillStyle = mm[11] ? '#ffe060' : on ? '#e8761c' : '#3a2a4a'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffd97a'; g.stroke(); say(mm[11] ? 'กางอยู่' : 'โล่', SHIELD.x, SHIELD.y - 7, 17, 'white'); say('x' + (me.shield || 0), SHIELD.x, SHIELD.y + 17, 16, 'gold'); }
     if (S.paused) { g.fillStyle = 'rgba(4,8,20,0.7)'; g.fillRect(0, 0, PW, PH); say('ครูหยุดเกมชั่วคราว', 180, 300, 28, 'white'); }
     if (hurtT > 0) { g.fillStyle = `rgba(255,40,60,${hurtT * 0.6})`; g.fillRect(0, 0, PW, PH); }
   }
   const point = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * PW / r.width, (e.clientY - r.top) * PH / r.height]; };
   const drag = (e) => { const [px, py] = point(e); let x = (px - STICK.x) / 56, y = (py - STICK.y) / 56; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; } joy.x = x; joy.y = y; };
-  cv.addEventListener('pointerdown', (e) => { if (point(e)[1] < VIEW.y + VIEW.h) return; joy.id = e.pointerId; cv.setPointerCapture(e.pointerId); drag(e); });
+  cv.addEventListener('pointerdown', (e) => { const [bx, by] = point(e); if (Math.hypot(bx - SHIELD.x, by - SHIELD.y) < SHIELD.r + 8) { if (me && me.shield > 0 && S && S.g && (S.g.mode === 'warn' || S.g.mode === 'strike')) { vib([40, 30, 60]); send({ t: 'shield' }); } return; } if (by < VIEW.y + VIEW.h) return; joy.id = e.pointerId; cv.setPointerCapture(e.pointerId); drag(e); });
   cv.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) drag(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => cv.addEventListener(n, (e) => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; } }));
   addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = 1; }); addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });

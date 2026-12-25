@@ -55,3 +55,21 @@
 .missed{padding:.4em .9em;max-width:40em;font-weight:700;font-size:.8em;max-height:11em;overflow:hidden auto}
 .missed>div{overflow-wrap:anywhere;line-height:1.35}.missed>.px{justify-content:flex-start}
 .names.many{max-height:6.6em;gap:.22em;max-width:76em}.names.many .chip{font-size:.68em;padding:0 .45em}
+
+/* ประกาศว่าใครทำอะไร + ดาวเด่น */
+#toasts{position:absolute;right:.8em;top:8.6em;display:flex;flex-direction:column;align-items:flex-end;gap:.45em;pointer-events:none;z-index:4}
+.toast{display:flex;align-items:center;gap:.6em;background:#14082af2;border:3px solid;box-shadow:0 0 18px #000a;padding:.15em .9em .15em .3em;animation:tin .35s cubic-bezier(.2,.9,.3,1.3) both}
+.toast .tpic{width:3.4em}.toast .ttx{display:flex;flex-direction:column;align-items:flex-start}
+@keyframes tin{from{transform:translateX(120%)}}
+.stars{display:flex;gap:.8em;justify-content:center;min-height:2.4em}
+.star{display:flex;align-items:center;gap:.45em;background:#0006;border:2px solid var(--line);padding:.2em .8em;font-weight:700}
+.star b{color:#ffd65a;font-size:1.4em}.star em{font-style:normal;color:#9dffc8;font-size:.85em}.star.s0{border-color:var(--gold);box-shadow:0 0 12px #ffb03088}
+
+/* ชื่อคนทำภารกิจสำเร็จ ตัวใหญ่ */
+#hero{position:absolute;inset:0;pointer-events:none;z-index:5}
+.herocard{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:1.2em;padding:.6em 2.2em .6em 1em;background:linear-gradient(180deg,#2a1458f5,#0e0522f5);border:4px solid var(--c);box-shadow:0 0 0 4px #05020c,0 0 60px var(--c);white-space:nowrap;animation:heroin .45s cubic-bezier(.2,.9,.3,1.35) both}
+.herocard .hpic{width:10em;position:relative}.herocard .htx{display:flex;flex-direction:column;align-items:center;position:relative}
+.herocard .rays{position:absolute;inset:-6em;z-index:-1;border-radius:50%;background:repeating-conic-gradient(from 0deg,var(--c) 0 6deg,transparent 6deg 18deg);opacity:.22;-webkit-mask:radial-gradient(circle,#000 30%,transparent 68%);mask:radial-gradient(circle,#000 30%,transparent 68%);animation:spin 9s linear infinite}
+.herocard.top{top:21%;font-size:.6em}
+@keyframes heroin{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}

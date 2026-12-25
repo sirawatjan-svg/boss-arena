@@ -65,9 +65,11 @@ const SP = {}; const spring = (n, target, k, c, dt) => { const s = SP[n] || (SP[
 const NECKS = [[2, -1, 66, 130, 230, 184], [3, 1, 574, 130, 410, 184], [0, -1, 152, 52, 264, 138], [1, 1, 488, 52, 376, 138]];
 const snarl = [0, 0, 0, 0, 0];
 function setMode(m) { S.mode = m; S.mt = 0; }
+// สุ่มท่าแบบถุงไพ่: ครบทั้งห้าธาตุก่อนจึงวนใหม่ และไม่ซ้ำท่าติดกัน
+function nextSkill() { if (!S.bag || !S.bag.length) { const a = ['bolt', 'fire', 'ice', 'star', 'void']; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } if (a[0] === S.skill) a.push(a.shift()); S.bag = a; } return S.bag[0]; }
 function cast(kind) {
   if (finale() || S.mode === 'warn' || S.mode === 'strike' || S.mode === 'counter' || S.mode === 'phase' || S.cine < CINE || S.full) return;
-  const list = PHASE[S.phase].skills, id = typeof kind === 'string' ? kind : list[S.pick % list.length]; if (typeof kind !== 'string') S.pick = (S.pick + 1) % list.length;
+  const id = typeof kind === 'string' ? kind : nextSkill(); if (typeof kind !== 'string') S.bag.shift();
   S.warn = (S.lock || WARN[S.phase - 1]) + (window.WARN_MOD || 0); skillStart(id); if (id === 'bolt') bakeHazard();
   S.lastSec = S.warn + 1; S.roar = 1.7; S.shake = 0.9; setMode('warn'); voice('roar_cast', { g: 0.7, duck: 0.45, rate: [1.12, 1, 0.95, 1.18, 0.78][skNow().head] }); S.msg = ''; labels();
 }
@@ -84,7 +86,9 @@ function newBolt(x, y, big) {
   S.bolts.push({ i: Math.random() * 8 | 0, f: Math.random() < 0.5 ? -1 : 1, x, y, life: 0.36, big }); S.scorch.push({ x, y, life: 2.4 }); if (boltT <= 0) { boltT = 0.1; sfx('bolt', { g: big ? 0.6 : 0.42, rate: rand(0.82, 1.25), pan: clamp((x - 320) / 380, -0.8, 0.8) }); }
   for (let i = 0; i < 10; i++) S.bits.push({ x, y, vx: rand(-80, 80), vy: rand(-130, -30), g: 280, life: rand(0.3, 0.7), c: Math.random() < 0.5 ? '#fff7a8' : '#ffb020', s: rand(1, 2.5) });
 }
-const hit = (m) => { if (m.inv > 0 || m.hp <= 0) return; m.hp--; m.inv = 2; if (m.me) sfx('hurt', { g: 0.9 }); };
+// โล่ผู้พิทักษ์ (รางวัลภารกิจ): คนกางโล่และเพื่อนที่ยืนชิดไม่โดนดาเมจ
+const SHIELD_R = 46, shielded = (m) => mages.some((o) => o.shield > 0 && o.hp > 0 && Math.hypot(o.x - m.x, (o.y - m.y) / 0.6) <= SHIELD_R);
+const hit = (m) => { if (m.inv > 0 || m.hp <= 0 || shielded(m)) return false; m.hp--; m.inv = 2; if (m.me) sfx('hurt', { g: 0.9 }); return true; };
 
 function update(dt) {
   S.t += dt; S.mt += dt; S.shake = Math.max(0, S.shake - dt); S.roar = Math.max(0, S.roar - dt); S.flash = Math.max(0, S.flash - dt * 2.4);
@@ -112,7 +116,7 @@ function update(dt) {
   S.charge = lerp(S.charge, ch, Math.min(1, dt * 3));
   for (let k = 0; k < 5; k++) { snarl[k] -= dt; if (snarl[k] < -rand(3, 9)) snarl[k] = rand(0.5, 1); }
   for (const m of mages) {
-    m.inv = Math.max(0, m.inv - dt); let tx = 0, ty = 0;
+    m.inv = Math.max(0, m.inv - dt); m.shield = Math.max(0, (m.shield || 0) - dt); let tx = 0, ty = 0;
     if (finale()) { if (S.mode === 'win') { m.x += m.vx * dt; m.y += m.vy * dt; const q = Math.exp(-dt * 4); m.vx *= q; m.vy *= q; const u = (m.x - FLOOR.cx) / (FLOOR.rx * 0.9), v = (m.y - FLOOR.cy) / (FLOOR.ry * 0.88), r = Math.hypot(u, v); if (r > 1) { m.x = FLOOR.cx + u / r * FLOOR.rx * 0.9; m.y = FLOOR.cy + v / r * FLOOR.ry * 0.88; } } if (S.mode === 'lose' || S.mt < WT.dawn) m.dir = 'up'; m.move = 0; continue; }
     if (m.me) { tx = (keys.d || keys.arrowright || 0) - (keys.a || keys.arrowleft || 0) + joy.x + remote.x; ty = (keys.s || keys.arrowdown || 0) - (keys.w || keys.arrowup || 0) + joy.y + remote.y; const d = Math.hypot(tx, ty); if (d > 1) { tx /= d; ty /= d; } }
     else if (m.ctrl) { tx = m.ctrl.x; ty = m.ctrl.y; const d = Math.hypot(tx, ty); if (d > 1) { tx /= d; ty /= d; } }
@@ -324,16 +328,24 @@ const DK = () => (S.full ? 1 : 1 - (1 - DSMALL) * (S.cine >= CINE ? 1 : ease((S.
 const dpt = (x, y) => { const k = DK(); return [320 + (x - 320) * k, DPY + (y - DPY) * k]; };
 const dragonSpace = () => { const k = DK(); g.translate(320, DPY); g.scale(k, k); g.translate(-320, -DPY); };
 
+function shieldDraw() {
+  for (const m of mages) { if (!(m.shield > 0) || m.hp <= 0 || finale()) continue; const r = SHIELD_R, a = Math.min(1, m.shield * 2), c = ELEM[m.el], pulse = 1 + 0.03 * Math.sin(S.t * 9);
+    g.save(); g.translate(m.x, m.y); g.scale(pulse, pulse); g.globalAlpha = 0.2 * a; g.fillStyle = c.l; g.beginPath(); g.ellipse(0, 0, r, r * 0.6, 0, 0, 7); g.ellipse(0, 0, r, r * 1.15, 0, Math.PI, 0); g.fill();
+    g.globalAlpha = 0.95 * a; g.strokeStyle = '#ffe27a'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(0, 0, r, r * 0.6, 0, 0, 7); g.stroke(); g.beginPath(); g.ellipse(0, 0, r, r * 1.15, 0, Math.PI, 0); g.stroke();
+    for (let i = 0; i < 8; i++) { const q = S.t * 1.6 + i * 0.785; g.fillStyle = '#fff6c0'; g.fillRect(Math.cos(q) * r - 1.5, Math.sin(q) * r * 0.6 - 1.5, 3, 3); } g.restore(); }
+  g.globalAlpha = 1;
+}
+
 // ---------- ผู้เล่นและฉาก ----------
 function drawMage(m) {
   const x = m.x, y = m.y, e = ELEM[m.el], mv = m.move > 5, set = ART.mage[m.el][m.dir], s = set[mv ? 1 + (Math.floor(m.walk) % 6 + 6) % 6 : 0], br = mv ? 0 : Math.sin(S.t * 2.4 + m.ph) * 0.7;
   if (m.me) { g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 17, 7, 0, 0, 7); g.stroke(); g.fillStyle = e.m + '40'; g.fill(); }
   if (!burnOf(m)) { g.globalAlpha = 0.5; g.drawImage(SHADOW, x - 14, y - 5, 28, 10); g.globalAlpha = 1; }
   g.globalAlpha = m.hp <= 0 && !finale() ? 0.35 : m.inv > 0 && (S.t * 12 | 0) % 2 ? 0.3 : 1;
-  const k = SZ, w = 54 * k, h = 70 * k;
+  const fast = m.shield > 0 && m.hp > 0 && !finale(), k = SZ * (fast ? 1.45 : 1), w = 54 * k, h = 70 * k;
   if (burnOf(m) >= 1) { g.globalAlpha = 0.75; g.fillStyle = '#4a4252'; g.beginPath(); g.ellipse(x, y - 2, 9, 3, 0, 0, 7); g.fill(); g.fillStyle = e.m; g.globalAlpha = 0.5 + 0.3 * Math.sin(S.t * 4 + m.ph); g.fillRect(x - 3, y - 4, 2, 2); g.fillRect(x + 3, y - 2, 1.5, 1.5); g.globalAlpha = 1; return; }
   if (burnOf(m) > 0) { g.save(); g.translate(x, y); drawFallen(m, s, k, w, h); g.restore(); g.globalAlpha = 1; return; }
-  const z = m.z || 0; g.drawImage(s, x - 26 * k, y - 63 * k - br - z, w, h + br); g.globalAlpha = 1;
+  const z = m.z || 0; if (fast) glow(x, y - 8, 34, '#ffe060', 0.75); g.drawImage(s, x - 26 * k, y - 63 * k - br - z, w, h + br); g.globalAlpha = 1;
   const L = m.dir === 'left', sx = (L ? 108 - STAFFX.side : STAFFX[m.dir]) / 2, o = ORB[m.el]; glow(x + (sx - 26 + o[0] / 2) * k, y - (63 - (STAFFY - 74 + o[1]) / 2) * k - br - z, 9 + Math.sin(S.t * 4 + m.ph) * 1.4, e.m, 0.8);
 }
 const SZ = 0.86;
@@ -364,24 +376,24 @@ function render() {
   phaseFloor(); skillGround();
   if (S.mode === 'warn' && S.skill === 'bolt') { const p = S.mt / S.warn, pu = 0.5 + 0.5 * Math.sin(S.mt * (3 + p * 12)); g.globalAlpha = 0.08 + p * 0.2 * (0.5 + pu); g.drawImage(HAZ, 0, 0); g.globalAlpha = 1; for (let i = 0; i < 3 + p * 8; i++) { const q = onFloor(0.86); if (!S.safes.some((s) => inEll(q.x, q.y, s, 1.2))) g.drawImage(SPARK[Math.random() * 8 | 0], q.x - 14, q.y - 7, 28, 14); } }
   if (S.mode === 'warn' || S.mode === 'strike') for (const s of S.safes) { const pop = S.mode === 'warn' ? ease(S.mt * 2.2) : 1, z = ART.zone; g.globalAlpha = 0.86 + 0.14 * Math.sin(S.t * 5); g.drawImage(z, s.x - z.width / 4 * pop, s.y - z.height / 4 * pop, z.width / 2 * pop, z.height / 2 * pop); g.globalAlpha = 1; g.drawImage(BEAM, s.x - s.rx, s.y - 60); g.fillStyle = '#c8ffe4'; for (let i = 0; i < 6; i++) { const k = (S.t * 0.5 + i / 6 + s.x * 0.01) % 1, a = i * 1.05 + 0.3; g.globalAlpha = 1 - k; g.fillRect(s.x + Math.cos(a) * s.rx * 0.8, s.y + Math.sin(a) * s.ry * 0.7 - k * 46, 1.5, 4); } g.globalAlpha = 1; }
-  g.restore(); g.save(); g.globalAlpha = cam.a; world(); for (const x of [78, 562]) { g.globalAlpha = 0.4 * cam.a; g.drawImage(SHADOW, x - 42, 229, 84, 20); } g.globalAlpha = cam.a * (1 - FIN.gone); const gy = 110 + Math.sin(S.t * 1.1) * 0.8 + B.claw * 0.25; g.drawImage(ART.grip, 0, 160, 220, 120, 20, gy + 80, 110, 60); g.drawImage(ART.gripR, 300, 160, 220, 120, 510, gy + 80, 110, 60); g.restore(); screen(); }
+  g.restore(); screen(); }
   const L = POSTS.map(([x, y]) => ({ y, f: () => { g.save(); g.translate(x, y); g.scale(0.78, 0.78); g.translate(-x, -y); g.globalAlpha *= 0.55; g.drawImage(SHADOW, x - 34, y - 11, 68, 18); g.globalAlpha /= 0.55; spr(ART.pillar, x - 23, y - 92); for (let i = 0; i < 6; i++) { const k = (S.t * 1.3 + i / 6 + x) % 1; dot(x + Math.sin(S.t * 5 + i * 2) * 3 * k, y - 72 - k * 17, (1 - k) * 4.6 + 0.4, k < 0.45 ? '#ffe08a' : k < 0.75 ? '#ff8a28' : '#a02a10'); } g.restore(); glow(x, y - 59, 20, '#ff7a2a', 0.7 + 0.15 * Math.sin(S.t * 9 + x)); } }));
   for (const m of mages) L.push({ y: m.y, f: () => { const q = suckPose(m); if (!q) { drawMage(m); if (m.ice > 0) iceBlock(m); return; } } }); L.push(...skillItems()); L.sort((a, b) => a.y - b.y); if (cam.a > 0.6) { g.save(); g.translate(0, floorY); g.globalAlpha = 1; for (const o of L) o.f(); flush(); if (me.me && !suckPose(me) && !finale()) tagMe(me); if (window.FLOW_TAGS && !finale()) window.FLOW_TAGS(); g.restore(); }
   finaleShade();
   for (const b of S.bolts) { const k = Math.min(1, b.life / 0.26), z = b.big ? 1.25 : 0.85, s = BOLT[(b.i + (b.life < 0.27 ? 3 : 0) + (b.life < 0.16 ? 2 : 0)) % 8], h = (b.y + 12) * 640 / 632; g.globalAlpha = k; g.save(); g.translate(b.x, -12); g.scale(b.f, 1); g.drawImage(s, -65 * z, 0, 130 * z, h); g.restore(); const r = 8 + (1 - k) * 26; g.drawImage(RING, b.x - r, b.y - r * 0.41, r * 2, r * 0.82); g.globalAlpha = 1; glow(b.x, b.y, 36 * z, '#ffc91f', k); glow(b.x, b.y * 0.45, 70, '#ffb020', k * 0.3); }
-  if (cam.a > 0.6) { skillAir(); phaseFront(); counterDraw(); }
+  if (cam.a > 0.6) { skillAir(); shieldDraw(); phaseFront(); counterDraw(); }
   for (const b of S.bits) { g.fillStyle = b.c; g.fillRect(b.x, b.y, b.s, b.s); }
   for (let i = 0; i < 60; i++) { const x = (i * 97 + Math.sin(S.t * 0.8 + i) * 14) % W, y = H - ((S.t * (14 + i % 5 * 7) + i * 41) % 320), s = i % 7 === 0 ? 1.5 : 1; g.fillStyle = i % 3 ? '#ff8a3a' : '#ffd890'; g.globalAlpha = 0.75; g.fillRect(x, y, s, s); } g.globalAlpha = 1; flush();
   if (S.flash > 0) { g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,220,130,${S.flash * 0.26})`; g.fillRect(-10, -10, W + 20, H + 20); g.globalCompositeOperation = 'source-over'; }
   finaleFront(); finaleBits(); phaseZoom(); finaleZoom(); counterZoom(); if (cam.a > 0.6 && !finale()) bossBar();
-  $('joy').style.visibility = S.full || S.cine < CINE || finale() ? 'hidden' : 'visible'; $('name').style.opacity = S.full || S.cine < CINE || finale() ? 0 : 1;
+  $('joy').style.visibility = S.full || S.cine < CINE || finale() ? 'hidden' : 'visible'; $('name').style.opacity = S.full || S.cine < CINE || finale() || S.mode === 'counter' || S.mode === 'phase' ? 0 : 1;
   const on = S.mode === 'warn'; $('bar').style.opacity = on ? 1 : 0; if (on) { const left = Math.max(0, S.warn - S.mt), k = left / S.warn; $('fill').style.width = k * 100 + '%'; $('fill').style.background = k > 0.5 ? '#2fbf6b' : k > 0.25 ? '#e0a020' : '#e0304a'; pixText($('sec'), warnText(Math.ceil(left)), { size: 14, colors: WHITE, drop: '#10040c' }); }
   labels();
 }
 // ป้ายตัวอักษรพิกเซลทั้งหมด
 const FIRE = ['#fff4b0', '#ffb030', '#f0501c'], WHITE = ['#ffffff', '#f4ecff', '#d8c8f0'];
 const warnText = (n) => skNow().warn(n);
-function labels() { pixText($('name'), 'จักรพรรดิมังกรห้าธาตุ', { size: 16 }); if (!finale() && S.mode !== 'phase') { pixText($('t1'), 'บอสสุดท้าย', { size: 16, colors: FIRE }); pixText($('t2'), 'จักรพรรดิมังกรห้าธาตุ', { size: 24, k: 2 }); } const b = (i, t) => pixText($(i), t, { size: 15, k: 0.7, colors: WHITE, drop: '#10040c' }); b('intro', 'ฉากเปิดตัว'); b('win', 'ฉากชนะ'); b('lose', 'ฉากแพ้'); b('reset', 'เริ่มใหม่'); b('counter', 'สวนกลับ!'); b('phase', S.phase < 3 ? 'ไปเฟส ' + (S.phase + 1) : 'กลับเฟส 1'); b('full', S.full ? 'กลับสนามรบ' : 'ดูตัวเต็ม'); b('cast', 'ร่าย: ' + SKILLS.find((s) => s.id === PHASE[S.phase].skills[S.pick % PHASE[S.phase].skills.length]).short); b('time', S.lock ? 'เตือน ' + S.lock + ' วิ (ล็อก)' : 'เตือน ' + WARN[S.phase - 1] + ' วิ ตามเฟส'); b('snd', SND.on ? 'เสียง: เปิด' : 'เสียง: ปิด'); if (S.msg) pixText($('msg'), S.msg, { size: 18, k: 1.5 }); else if ($('msg').firstChild) { $('msg').replaceChildren(); delete $('msg').dataset.px; } }
+function labels() { pixText($('name'), 'จักรพรรดิมังกรห้าธาตุ', { size: 16 }); if (!finale() && S.mode !== 'phase') { pixText($('t1'), 'บอสสุดท้าย', { size: 16, colors: FIRE }); pixText($('t2'), 'จักรพรรดิมังกรห้าธาตุ', { size: 24, k: 2 }); } const b = (i, t) => pixText($(i), t, { size: 15, k: 0.7, colors: WHITE, drop: '#10040c' }); b('intro', 'ฉากเปิดตัว'); b('win', 'ฉากชนะ'); b('lose', 'ฉากแพ้'); b('reset', 'เริ่มใหม่'); b('counter', 'สวนกลับ!'); b('phase', S.phase < 3 ? 'ไปเฟส ' + (S.phase + 1) : 'กลับเฟส 1'); b('full', S.full ? 'กลับสนามรบ' : 'ดูตัวเต็ม'); b('cast', 'ร่าย: ' + SKILLS.find((s) => s.id === nextSkill()).short); b('time', S.lock ? 'เตือน ' + S.lock + ' วิ (ล็อก)' : 'เตือน ' + WARN[S.phase - 1] + ' วิ ตามเฟส'); b('snd', SND.on ? 'เสียง: เปิด' : 'เสียง: ปิด'); if (S.msg) pixText($('msg'), S.msg, { size: 18, k: 1.5 }); else if ($('msg').firstChild) { $('msg').replaceChildren(); delete $('msg').dataset.px; } }
 let last = performance.now(), auto = true;
 // ถ้าจุดไหนวาดพลาด ห้ามให้ทั้งเกมค้าง: จองเฟรมถัดไปก่อนเสมอ แล้วล้างสถานะพู่กันที่ค้างไว้
 let oops = 0;
