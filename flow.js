@@ -144,7 +144,6 @@ const FT = (() => {
     streak(m, p, ok); if (!p && ok) m.score += 100;
     if (!ok || !drive) return;
         if (drive.kind !== 'counter' || m.hp > 0) drive.got++;
-    if (drive.kind === 'fallen' && m.hp <= 0) { m.hp = 1; m.inv = 3; }
     if (p) { drive.names.unshift(p.name); drive.names.length = Math.min(6, drive.names.length); }
     if (drive.el - drive.sfx > 0.25) { drive.sfx = drive.el; fx('safe', { g: 0.12, rate: 1.4 }); }
   }
@@ -364,13 +363,8 @@ const FT = (() => {
     }
     if (st.b === 'breath') {
       st.wait -= dt; if (st.wait > 0) return;
-      if (alive() * 2 < mages.length) { st.b = 'danger'; fx('roar_cast', { g: 0.7 }); ask('fallen', 18, 0, 'ด่านชุบชีวิต!', 'คนที่ล้มตอบคำถามของตัวเองถูก = ลุกขึ้นได้ · ต้องยืนให้ถึงครึ่งห้อง'); } else { st.b = 'ask'; askCounter(); }
-      return;
-    }
-    if (st.b === 'danger') {
-      driveTick(dt); updateDrive(`ยืนแล้ว ${alive()}/${mages.length}`); const safe = alive() * 2 >= mages.length;
-      if (!drive.over) { if (drive.el >= drive.time || (safe && drive.el > 8)) { finishDrive(); updateDrive(safe ? 'รอดแล้ว สู้ต่อ!' : 'คนยืนไม่ถึงครึ่ง...'); st.wait = 3; } return; }
-      st.wait -= dt; if (st.wait <= 0) { closeAsk(); if (!safe) startFinale('lose'); else { st.b = 'ask'; askCounter(); } }
+      if (!alive()) { startFinale('lose'); return; }   // ล้มแล้วล้มเลย ชุบได้ด้วยธาตุแสงตอนสวนกลับเท่านั้น
+      st.b = 'ask'; askCounter();
       return;
     }
     if (st.b === 'ask') {

@@ -60,7 +60,7 @@
   }
   function questionScreen(q) {
     const mine = q.pick !== null ? q.pick : pickedQ === q.id ? picked : null, shown = q.ans >= 0, ok = shown && mine === q.ans, kind = S.drive.kind;
-    return [T(shown ? (ok ? 'ถูกต้อง!' : mine < 0 ? 'หมดเวลา' : 'ยังไม่ถูก') : kind === 'fallen' ? 'ตอบถูก = ลุกขึ้นได้!' : kind === 'gather' ? 'ตอบเพื่อเติมพลัง' : 'ตอบเพื่อสวนกลับ', shown ? (ok ? 'green' : 'red') : 'gold', 'font-size:1.5em', shown ? 'pop' : ''),
+    return [T(shown ? (ok ? 'ถูกต้อง!' : mine < 0 ? 'หมดเวลา' : 'ยังไม่ถูก') : kind === 'counter' && hp <= 0 ? 'ล้มแล้ว ตอบเก็บคะแนน รอธาตุแสง' : kind === 'gather' ? 'ตอบเพื่อเติมพลัง' : 'ตอบเพื่อสวนกลับ', shown ? (ok ? 'green' : 'red') : 'gold', 'font-size:1.5em', shown ? 'pop' : ''),
       kind === 'gather' && me ? h('div', { class: 'info', style: 'color:#ffe070;font-weight:800' }, shown && ok && me.streak && me.streak % 3 === 0 ? 'ครบ 3 ข้อ! ปล่อยพลังแล้ว ดูบนจอ' : `ตอบถูกติดกันอีก ${3 - (me.streak || 0) % 3} ข้อ จะปล่อยพลัง ` + '●'.repeat((me.streak || 0) % 3) + '○'.repeat(3 - (me.streak || 0) % 3)) : null,
       shown && ok ? T(`+${q.gain} คะแนน`, 'fire', 'font-size:1.3em', 'pop') : null,
       h('div', { class: 'qtext' }, q.text),
