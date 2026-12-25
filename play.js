@@ -103,7 +103,7 @@
         if (S && S.drive && (v === 'q' || v === 'help' || v === 'over' || v === 'mini')) app.prepend(h('div', { class: 'power' }, h('div', { id: 'pw' }), h('b', { id: 'pwt' })));
       }
     }
-    if (S) { const pw = document.getElementById('pw'), tm = document.getElementById('tm'); if (pw && S.drive) { pw.style.width = S.drive.bar + '%'; document.getElementById('pwt').textContent = (S.drive.kind === 'gather' ? 'พลังผนึก ' : S.drive.kind === 'counter' ? 'พลังสวนกลับ ' : 'คนที่ยืนได้ ') + S.drive.bar + '%'; } const c = view === 'mini' ? me && me.mini : q; if (tm && c) tm.style.width = Math.max(0, c.left - (S.paused ? 0 : (performance.now() - meAt) / 1000)) / c.time * 100 + '%'; }
+    if (S) { const pw = document.getElementById('pw'), tm = document.getElementById('tm'); if (pw && S.drive) { pw.style.width = S.drive.bar + '%'; document.getElementById('pwt').textContent = (S.drive.kind === 'gather' ? 'พลังผนึก ' : S.drive.kind === 'counter' ? 'พลังสวนกลับ ' : 'คนที่ยืนได้ ') + S.drive.bar + '%'; if (S.drive.atk) document.getElementById('pwt').textContent = 'เงาจู่โจม! ห้องต้องตอบถูกอีก ' + S.drive.atk[0] + ' ใน ' + S.drive.atk[1] + ' วิ'; pw.parentNode.classList.toggle('atk', !!S.drive.atk); } const c = view === 'mini' ? me && me.mini : q; if (tm && c) tm.style.width = Math.max(0, c.left - (S.paused ? 0 : (performance.now() - meAt) / 1000)) / c.time * 100 + '%'; }
   }
   setInterval(() => render(false), 100);
   // รีเฟรชหรือเผลอปิดแอปกลางเกม กลับเข้าห้องเดิมเองไม่ต้องกดใหม่

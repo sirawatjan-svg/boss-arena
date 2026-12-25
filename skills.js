@@ -5,7 +5,7 @@ const SKILLS = [
   { id: 'fire', head: 1, name: 'เพลิงอเวจีประทุ', short: 'ไฟประทุ', warn: (n) => `หนีออกจากวงแดง! เพลิงจะประทุใน ${n} วินาที`, verb: 'ไฟจะประทุใน', hit: 'โดนไฟคลอก!', tip: 'ออกจากวงแดง!', safeTip: 'ตรงนี้ปลอดภัย' },
   { id: 'ice', head: 2, name: 'เหมันต์แช่แข็ง', short: 'น้ำแข็ง', warn: (n) => `หาพื้นที่ไม่มีเกล็ดน้ำแข็ง! อีก ${n} วินาที`, verb: 'น้ำแข็งจะมาใน', hit: 'ถูกแช่แข็ง!', tip: 'หลบพื้นสีฟ้า!', safeTip: 'ตรงนี้ปลอดภัย' },
   { id: 'star', head: 3, name: 'ฝนดาวตก', short: 'ดาวตก', warn: (n) => `เป้าเล็งตามตัว! วิ่งหนีเมื่อเป้าเป็นสีแดง ${n}`, verb: 'ดาวจะตกใน', hit: 'โดนดาวตก!', tip: 'หนีออกจากเป้า!', safeTip: 'ตรงนี้ปลอดภัย' },
-  { id: 'void', head: 4, name: 'รัตติกาลกลืนสนาม', short: 'ความมืด', warn: (n) => `ความมืดมาแล้ว! ตามวงแสงไปให้ทัน ${n}`, verb: 'ความมืดจะกลืนใน', hit: 'ถูกความมืดกลืน!', tip: 'ตามวงแสงไป!', safeTip: 'อยู่ในแสง ปลอดภัย' },
+  { id: 'void', head: 4, name: 'รัตติกาลกลืนสนาม', short: 'ความมืด', warn: (n) => `หลุมดำ! โดนดูดล้มทันที เข้าวงแสง ${n}`, verb: 'ความมืดจะกลืนใน', hit: 'ถูกความมืดกลืน!', tip: 'โดนดูด = ล้มทันที!', safeTip: 'อยู่ในแสง ปลอดภัย' },
 ];
 // ---------- รูปร่างพื้นอันตราย: พิกัด u,v = เทียบกับรัศมีสนาม ----------
 const TAU2 = Math.PI * 2;
@@ -105,7 +105,7 @@ function skillUpdate(dt) {
     if (T >= S.warn - 3.2 && !S.fired.rise) { S.fired.rise = 1; sfx('void', { g: 0.5, rate: 0.7 }); }
     S.shake = Math.max(S.shake, S.mode === 'strike' ? (S.mt < SUCK ? 0.35 : 0) : 0.16 * clamp(T / S.warn));
     if (T >= S.warn && !S.fired.v) { S.fired.v = 1; S.shake = 1; S.flash = 0.6; sfx('void', { g: 1 }); }
-    if (T >= S.warn && T < S.warn + SUCK - 0.2) mages.forEach((m) => { if (m.suckT < 0 && !shielded(m) && !S.safes.some((o) => inEll(m.x, m.y, o))) { m.suckT = S.mt + rand(0, 0.25); hit(m); } });
+    if (T >= S.warn && T < S.warn + SUCK - 0.2) mages.forEach((m) => { if (m.suckT < 0 && m.hp > 0 && !shielded(m) && !S.safes.some((o) => inEll(m.x, m.y, o))) { m.suckT = S.mt + rand(0, 0.25); m.hp = 0; m.inv = 2; if (m.me) sfx('hurt', { g: 0.9 }); } });   // หลุมดำ: โดนดูดแล้วล้มทันที
     if (T >= S.warn + NOVA && !S.fired.nova) { S.fired.nova = 1; S.shake = 1.5; S.flash = 1; sfx('boom', { g: 1, rate: 0.7 }); sfx('erupt', { g: 0.6, rate: 1.2 }); }
     return;
   }

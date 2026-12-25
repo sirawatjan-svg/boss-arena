@@ -86,11 +86,39 @@
 #flow.s-results .p1 .block{height:4.2em}#flow.s-results .p2 .block{height:3.1em}#flow.s-results .p3 .block{height:2.4em}
 #flow.s-results .stars{font-size:.82em;min-height:0;align-items:center}
 #flow.s-results .others{max-height:7em;font-size:.82em}#flow.s-results .missed{max-height:7em;font-size:.72em}
-/* กระดานภารกิจรายคน */
-.wall{display:grid;grid-template-columns:repeat(6,1fr);gap:.3em;font-size:.92em}
-.wall.many{grid-template-columns:repeat(8,1fr);font-size:.74em}
-.cell{display:flex;align-items:center;gap:.35em;justify-content:center;min-width:0;padding:.15em .3em;border:2px solid var(--line);background:#0007;font-weight:700}
-.cell span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cell i{font-style:normal;color:#ffd65a;letter-spacing:.08em;flex:none}.cell b{color:#9dffc8;flex:none}
-.cell.won{border-color:var(--gold)}.cell.busy{border-color:#35d089;box-shadow:0 0 10px #35d089}
-.qbox:has(.wall){width:min(78em,98%)}
-.wall.many .cell{flex-wrap:wrap;row-gap:0;column-gap:.35em;line-height:1.25}.wall.many .cell span{width:100%;text-align:center}
+
+/* กองทัพนักเวทสองข้าง (หน้ารวมพลัง) */
+.wall{position:absolute;bottom:1.1em;width:22%;display:grid;grid-template-columns:repeat(4,1fr);align-content:end;gap:.1em .1em}
+.wall.wl{left:.4em}.wall.wr{right:.4em}.wall.few{grid-template-columns:repeat(2,1fr)}
+.hm{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;height:5.9em;justify-content:flex-end}
+.hm .body{position:relative;width:100%;height:4.3em;display:flex;justify-content:center;align-items:flex-end;animation:hmbob 1.3s ease-in-out var(--d) infinite alternate}
+.hm img{position:relative;height:100%;max-width:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 4px var(--c))}
+.hm u{position:absolute;bottom:0;left:12%;right:12%;height:.9em;border-radius:50%;background:radial-gradient(ellipse,var(--c),transparent 70%);opacity:.85}
+.hm span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;font-size:.78em;line-height:1.25;text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 0 #000}
+.wall.few .hm{height:7.6em}.wall.few .hm .body{height:5.8em}.wall.few .hm span{font-size:.95em}
+.hm i{font-style:normal;font-size:.8em;line-height:1;height:1em;color:#ffd65a;letter-spacing:.1em;text-shadow:0 0 6px #ffb020}
+.hm em{position:absolute;top:.2em;right:.1em;font-style:normal;font-weight:700;font-size:.8em;color:#9ab;opacity:0}
+.hm b{position:absolute;right:0;bottom:1.1em;color:#ffe070;font-size:.85em;text-shadow:0 0 4px #000}
+.hm.sleep .body{animation:none}.hm.sleep img{filter:grayscale(1) brightness(.45)}.hm.sleep u{opacity:.15}.hm.sleep span{color:#8a86a0}.hm.sleep em{opacity:1;animation:hmz 1.8s var(--d) infinite}
+.hm.won u{background:radial-gradient(ellipse,#ffe070,transparent 70%);height:1.5em;left:0;right:0;opacity:1}.hm.won img{filter:drop-shadow(0 0 6px #ffd65a) drop-shadow(0 0 3px #fff)}.hm.won span{color:#ffe070}
+.hm.busy .body{animation:hmcast .35s ease-in-out infinite alternate}.hm.busy img{filter:drop-shadow(0 0 8px #35ff9a)}
+.hm.hit .body{animation:hmjump .7s ease-out}.hm.hit::after{content:'';position:absolute;bottom:1em;left:50%;width:.5em;height:5.5em;margin-left:-.25em;background:linear-gradient(0deg,var(--c),#fff,transparent);box-shadow:0 0 14px var(--c);opacity:0;animation:hmbeam .7s ease-out;pointer-events:none}
+.hm.miss .body{animation:hmmiss .5s}
+.wall.rally .hm:not(.sleep) .body{animation:hmcast .25s ease-in-out infinite alternate}.wall.rally .hm.sleep img{filter:grayscale(.3) brightness(.7) sepia(1) hue-rotate(-50deg) saturate(4)}
+@keyframes hmbob{to{transform:translateY(-.22em)}}@keyframes hmcast{to{transform:translateY(-.4em) scale(1.05)}}
+@keyframes hmjump{30%{transform:translateY(-1.4em) scale(1.22)}}@keyframes hmbeam{20%{opacity:1}100%{opacity:0;transform:translateY(-2.5em)}}
+@keyframes hmmiss{25%{transform:translateX(-.4em)}75%{transform:translateX(.4em)}}@keyframes hmz{0%{opacity:0;transform:translateY(.4em)}50%{opacity:1}100%{opacity:0;transform:translateY(-.8em)}}
+#flow.s-gather .qbox{width:55%;font-size:.9em;gap:.35em;padding-top:.6em;padding-bottom:.6em}#flow.s-gather .feed{display:none}#flow.s-gather .stars{flex-wrap:nowrap;gap:.3em;font-size:.76em;min-height:0}#flow.s-gather .star{white-space:nowrap;padding:.15em .45em;gap:.3em}
+/* เตือนเงามังกรจู่โจม */
+.alarm{position:relative;width:min(34em,80%);margin:.2em auto 0;padding:.35em .6em;border:3px solid #ff3050;background:#1a0208f0;text-align:center;font-weight:700;font-size:1.3em;overflow:hidden}
+.alarm[hidden]{display:none}.alarm b{position:relative}.afill{position:absolute;left:0;top:0;bottom:0;width:0;background:#c0183888;transition:width .2s}
+.alarm.win{border-color:#35d089}.alarm.win .afill{background:#1a9a6088}.alarm.lose{animation:alarmshake .4s 3}
+@keyframes alarmshake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.alarm{width:auto;margin:0;font-size:1.2em}.alarm:not([hidden])+.dsub{display:none}
+/* QR เต็มจอ */
+.qrwrap{display:flex;flex-direction:column;align-items:center;gap:.4em;cursor:pointer;pointer-events:auto}
+#qrbig{position:fixed;inset:0;z-index:99;background:#08021af7;display:flex;align-items:center;justify-content:center;gap:4vw;cursor:pointer}
+#qrbig>canvas{height:92vh;width:92vh;max-width:64vw;max-height:64vw;image-rendering:pixelated;border:1vh solid #ffd65a}
+#qrbig .qrside{display:flex;flex-direction:column;align-items:center;gap:1em;font-size:1.2em;max-width:30vw;text-align:center}#qrbig .url{font-size:1.2em;word-break:break-all;color:#fff}
+#flow.quake{animation:quake .55s}
+@keyframes quake{10%,50%,90%{transform:translate(-9px,5px)}30%,70%{transform:translate(9px,-5px)}}

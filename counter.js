@@ -9,7 +9,7 @@ function schedule() {
   Object.assign(CT, BASE);
   const list = [0, 1, 2, 3].filter((e) => C.n[e]);
   do { for (let i = list.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [list[i], list[j]] = [list[j], list[i]]; } } while (list.length > 1 && list.join() === C.last);
-  C.last = list.join(); C.order = list; C.shots = [];
+  C.last = list.join(); C.order = list; C.shots = []; C.var = pickVariants();
   let at = BASE.gather;
   for (const e of list) { const keys = SEG[e], off = at - BASE[keys[0]]; for (const key of keys) CT[key] = BASE[key] + off; C.shots.push({ at, e, v: Math.random() * 3 | 0 }); at += SEGLEN[e]; }
   C.fin = S.phase >= 2 ? at : 0; if (C.fin) at += FINLEN;
@@ -69,18 +69,18 @@ function counterUpdate(dt) {
   for (const b of C.bits) { b.life -= dt; if (b.bolt) continue; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.g * dt; } C.bits = C.bits.filter((b) => b.life > 0);
   S.shake = Math.max(S.shake, T < CT.gather ? 0.06 * T : 0); if (C.ban) C.ban.t += dt; for (const b of C.bits) if (b.shard) b.a += b.w * dt;
   // น้ำแข็ง: คลื่นน้ำค้างแข็ง → ผลึกผุดไล่ขึ้น → ผนึกทั้งตัว → แตกกระจาย
-  if (ni) { once('i0', CT.ice, () => { banner(2, 'เหมันต์ผนึกมังกร!'); sfx('icecrack', { g: 0.6, rate: 1.35 }); }); for (let i = 0; i < 4; i++) once('ic' + i, CT.ice + 0.35 + i * 0.18, () => { sfx('icecrack', { g: 0.4 + i * 0.08, rate: 1.2 - i * 0.08 }); S.shake = Math.max(S.shake, 0.3 + i * 0.1); });
+  if (ni) { once('i0', CT.ice, () => { banner(2, CNAME[2][C.var[2]]); sfx('icecrack', { g: 0.6, rate: 1.35 }); }); for (let i = 0; i < 4; i++) once('ic' + i, CT.ice + 0.35 + i * 0.18, () => { sfx('icecrack', { g: 0.4 + i * 0.08, rate: 1.2 - i * 0.08 }); S.shake = Math.max(S.shake, 0.3 + i * 0.1); });
     once('i1', CT.freeze, () => { sfx('icecrack', { g: 1, rate: 0.75 }); sfx('boom', { g: 0.5, rate: 1.3 }); S.freeze = CT.shatter - CT.freeze; S.hurt = 0.35; S.flash = 0.8; S.shake = 0.9; });
     once('i2', CT.shatter, () => { sfx('icecrack', { g: 1, rate: 1.1 }); sfx('boom', { g: 0.8, rate: 1.1 }); S.freeze = 0; S.hurt = 1; S.shake = 1.3; S.flash = 1;
       for (let i = 0; i < 90; i++) { const x = rand(50, 590), y = rand(40, 250); C.bits.push({ shard: rand(3, 11), x, y, vx: (x - 320) * rand(0.8, 2), vy: (y - 170) * rand(0.8, 2) - 60, g: 260, a: rand(0, 6), w: rand(-9, 9), life: rand(0.6, 1.2), c: ['#e8fbff', '#9fe8ff', '#43d4ff'][i % 3] }); } damage(0.15, 320, 120, ['#ffffff', '#bdf0ff', '#43d4ff']); }); }
   // สายฟ้า: พายุ → ฟาดรัว → สายฟ้าลูกโซ่ข้ามหัว → อสนีใหญ่
-  if (nb) { once('bn', CT.bolt, () => { banner(0, 'อสนีบาตทลายฟ้า!'); thunder(0.6); }); for (let i = 0; i < 8; i++) once('b' + i, CT.bolt + 0.2 + i * 0.13, () => { const k = [0, 1, 2, 3, 0, 3, 1, 2][i], [x, y] = headAt(k); C.bits.push({ bolt: 1, x, y, life: 0.3 }); sfx('bolt', { g: 0.55, rate: rand(0.9, 1.3), pan: (x - 320) / 400 }); S.shake = Math.max(S.shake, 0.4); S.flash = Math.max(S.flash, 0.3); S.hurt = Math.max(S.hurt, 0.45); burst(x, y, ['#ffffff', '#fff7a8', '#ffc91f'], 8, 130); });
+  if (nb) { once('bn', CT.bolt, () => { banner(0, CNAME[0][C.var[0]]); thunder(0.6); }); for (let i = 0; i < 8; i++) once('b' + i, CT.bolt + 0.2 + i * 0.13, () => { const k = [0, 1, 2, 3, 0, 3, 1, 2][i], [x, y] = headAt(k); C.bits.push({ bolt: 1, x, y, life: 0.3 }); sfx('bolt', { g: 0.55, rate: rand(0.9, 1.3), pan: (x - 320) / 400 }); S.shake = Math.max(S.shake, 0.4); S.flash = Math.max(S.flash, 0.3); S.hurt = Math.max(S.hurt, 0.45); burst(x, y, ['#ffffff', '#fff7a8', '#ffc91f'], 8, 130); });
     once('big', CT.big, () => { thunder(1); sfx('boom', { g: 0.9 }); S.hurt = 1; S.shake = 1.5; S.flash = 1; burst(...headAt(4), ['#ffffff', '#fff7a8', '#ffc91f'], 60, 280); damage(0.25, 250, 100, ['#fff7a8', '#ffd21f', '#e89a24']); }); }
   // ไฟ: ปักษาเพลิงก่อร่าง → บินวน → ดิ่งชนอก → ไฟลุกท่วม
-  if (nf) { once('f0', CT.fire, () => { banner(1, 'ปักษาเพลิงพิโรธ!'); sfx('flame', { g: 0.9, rate: 0.8 }); sfx('erupt', { g: 0.4, rate: 1.3 }); }); once('fs', CT.dive, () => sfx('meteor', { g: 1, rate: 0.75 }));
+  if (nf) { once('f0', CT.fire, () => { banner(1, CNAME[1][C.var[1]]); sfx('flame', { g: 0.9, rate: 0.8 }); sfx('erupt', { g: 0.4, rate: 1.3 }); }); once('fs', CT.dive, () => sfx('meteor', { g: 1, rate: 0.75 }));
     once('f1', CT.hitFire, () => { sfx('boom', { g: 1, rate: 0.85 }); sfx('flame', { g: 1 }); S.hurt = 1; S.shake = 1.8; S.flash = 1; burst(...CHEST, ['#ffffff', '#ffd24a', '#ff6a1a', '#c01808'], 120, 320, 160); voice('roar_face', { g: 0.85, duck: 0.4, rate: 1.12, stop: 2.4 }); damage(0.4, 390, 140, ['#fff4b0', '#ffb030', '#f0501c']); }); }
   // แสง: วงเวทสวรรค์ → ดาบแสงปักทุกหัว → เสาแสง + ชุบเพื่อน
-  if (nl) { once('l0', CT.light, () => { banner(3, 'ดาบสวรรค์พิพากษา!'); sfx('portal', { g: 0.8, rate: 1.25 }); });
+  if (nl) { once('l0', CT.light, () => { banner(3, CNAME[3][C.var[3]]); sfx('portal', { g: 0.8, rate: 1.25 }); });
     for (let i = 0; i < 5; i++) once('sw' + i, CT.swords + i * 0.13 + 0.28, () => { const [x, y] = headAt([2, 0, 4, 1, 3][i]); sfx('meteor', { g: 0.35, rate: 1.8 }); sfx('bolt', { g: 0.4, rate: 1.6 }); S.shake = Math.max(S.shake, 0.6); S.flash = Math.max(S.flash, 0.35); S.hurt = Math.max(S.hurt, 0.6); burst(x, y, ['#ffffff', '#fff0b8', '#ffd65a'], 16, 160); });
     once('l1', CT.pillar, () => { sfx('erupt', { g: 0.6, rate: 1.4 }); sfx('boom', { g: 0.7, rate: 1.2 }); S.flash = 1; S.shake = 1.2; S.hurt = 1; damage(0.2, 320, 90, ['#ffffff', '#fff0b8', '#ffd65a']); });
     once('l2', CT.heal, () => { sfx('safe', { g: 1 }); let up = 0; mages.forEach((m) => { if (m.hp <= 0) up++; if (m.hp < 2) { m.hp++; m.inv = 0; burst(m.x, m.y - 24, ['#ffffff', '#fff0b8', '#8dffc0'], 7, 40, -60); } }); C.up = up; if (up) S.msg = `แสงชุบชีวิตเพื่อน ${up} คน!`; }); }
@@ -140,10 +140,11 @@ function iceFx(T, t) {
   const frost = clamp(k / 1.1) * clamp((CT.shatter + 0.3 - T) / 0.3);
   g.fillStyle = `rgba(120,200,255,${0.2 * frost})`; g.fillRect(-10, -10, W + 20, H + 20);
   // คลื่นแข็งบนพื้นจากหน้าลานเข้าหามังกร และผลึกยักษ์ผุดไล่ตามสองข้าง
-  if (T < CT.shatter) { for (let i = 0; i < 3; i++) { const z = clamp(k * 1.3 - i * 0.22); if (z > 0 && z < 1) { g.globalAlpha = 1 - z; g.strokeStyle = '#d8f8ff'; g.lineWidth = 4 - i; g.beginPath(); g.ellipse(320, 320, 340 * z, 130 * z, 0, Math.PI, Math.PI * 2); g.stroke(); } } g.globalAlpha = 1;
+  if (C.var[2]) iceAlt(C.var[2], T, t);
+  if (!C.var[2] && T < CT.shatter) { for (let i = 0; i < 3; i++) { const z = clamp(k * 1.3 - i * 0.22); if (z > 0 && z < 1) { g.globalAlpha = 1 - z; g.strokeStyle = '#d8f8ff'; g.lineWidth = 4 - i; g.beginPath(); g.ellipse(320, 320, 340 * z, 130 * z, 0, Math.PI, Math.PI * 2); g.stroke(); } } g.globalAlpha = 1;
     for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const at = 0.25 + i * 0.1, up = ease((k - at) / 0.22); if (up <= 0) continue; const x = 320 + s * (268 - i * 33), y = 322 - i * 15, h = (58 + i * 13) * up * (1 + 0.06 * Math.sin(i * 9)), w = h * 0.46; g.save(); g.translate(x, y); g.rotate(-s * (0.3 - i * 0.02)); g.drawImage(F.spike[(i + (s > 0 ? 1 : 0)) % 3], -w / 2, -h, w, h); g.drawImage(F.spike[(i + 2) % 3], -w * 0.95, -h * 0.55, w * 0.7, h * 0.55); g.restore(); glow(x, y - h * 0.5, h * 0.45, '#43d4ff', 0.5); } }
   // ธารน้ำค้างแข็งพุ่งจากลูกแก้ว
-  if (T < CT.freeze + 0.2) for (const hk of [0, 1, 2, 3, 4]) { const [hx, hy] = headAt(hk), reach = clamp((k - 0.5) / 0.5); if (reach <= 0) continue; g.globalCompositeOperation = 'lighter'; for (let j = 0; j < 9; j++) { const q = ((t * 2.2 + j / 9 + hk * 0.3) % 1) * reach, x = lerp(ORBX[2], hx, q) + Math.sin(q * 9 + j) * 14 * q, y = lerp(ORBY, hy, q) - Math.sin(q * Math.PI) * 36, r = 5 + q * 17; g.globalAlpha = 0.55; g.drawImage(glowSprite('#7fdcff'), x - r, y - r, r * 2, r * 2); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+  if (!C.var[2] && T < CT.freeze + 0.2) for (const hk of [0, 1, 2, 3, 4]) { const [hx, hy] = headAt(hk), reach = clamp((k - 0.5) / 0.5); if (reach <= 0) continue; g.globalCompositeOperation = 'lighter'; for (let j = 0; j < 9; j++) { const q = ((t * 2.2 + j / 9 + hk * 0.3) % 1) * reach, x = lerp(ORBX[2], hx, q) + Math.sin(q * 9 + j) * 14 * q, y = lerp(ORBY, hy, q) - Math.sin(q * Math.PI) * 36, r = 5 + q * 17; g.globalAlpha = 0.55; g.drawImage(glowSprite('#7fdcff'), x - r, y - r, r * 2, r * 2); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   // ผนึก: ธารน้ำแข็งใสก้อนใหญ่ครอบทั้งตัว แล้วร้าว
   if (T >= CT.freeze && T < CT.shatter) { const up = ease((T - CT.freeze) / 0.3); g.globalAlpha = 0.5 * up;
     for (const [x, y, h, a] of [[320, 262, 230, 0], [252, 260, 190, -0.32], [388, 260, 190, 0.32], [176, 250, 168, -0.55], [464, 250, 168, 0.55], [104, 232, 130, -0.8], [536, 232, 130, 0.8]]) { g.save(); g.translate(x, y); g.rotate(a); const hh = h * up, w = h * 0.42; g.drawImage(F.spike[(x | 0) % 3], -w / 2, -hh, w, hh); g.restore(); }
@@ -160,7 +161,8 @@ function stormFx(T, t) {
   g.fillStyle = `rgba(4,2,26,${0.34 * a})`; g.fillRect(-10, -10, W + 20, H + 20);
   g.globalAlpha = a; for (let i = 0; i < 7; i++) { const x = ((i * 137 + t * (30 + i * 9)) % 860) - 180; g.drawImage(cl, x, -34 + (i % 3) * 9, 250, 92); } g.globalAlpha = 1;
   const arc = (p, q, w) => { const z = zig(p[0], p[1], q[0], q[1], 9, 15); poly(z, w * 3, `rgba(255,190,30,${0.34 * a})`); poly(z, w, `rgba(255,240,140,${a})`); poly(z, w * 0.35, `rgba(255,255,255,${a})`); };
-  if (T > CT.bolt + 0.5) { const hs = [2, 0, 4, 1, 3]; for (let i = 0; i < 4; i++) if (Math.random() < 0.85) arc(headAt(hs[i]), headAt(hs[i + 1]), 2.4); for (const hk of hs) { const [hx, hy] = headAt(hk); glow(hx, hy, 40, '#ffd21f', 0.6 * a); for (let j = 0; j < 2; j++) arc([hx, hy], [hx + rand(-46, 46), hy + rand(-40, 40)], 1.3); } }
+  if (C.var[0]) boltAlt(C.var[0], T, t, a);
+  if (!C.var[0] && T > CT.bolt + 0.5) { const hs = [2, 0, 4, 1, 3]; for (let i = 0; i < 4; i++) if (Math.random() < 0.85) arc(headAt(hs[i]), headAt(hs[i + 1]), 2.4); for (const hk of hs) { const [hx, hy] = headAt(hk); glow(hx, hy, 40, '#ffd21f', 0.6 * a); for (let j = 0; j < 2; j++) arc([hx, hy], [hx + rand(-46, 46), hy + rand(-40, 40)], 1.3); } }
   if (T >= CT.big - 0.35 && T < CT.big) { const k = (T - CT.big + 0.35) / 0.35; glow(320, 10, 40 + 90 * k, '#fff7a8', k); for (let i = 0; i < 8; i++) arc([rand(20, 620), rand(0, 50)], [320, 14], 1.6); }
   if (T >= CT.big && T < CT.big + 0.45) { const k = (T - CT.big) / 0.45, to = [headAt(4)[0], 232]; g.globalCompositeOperation = 'lighter'; const w = 46 * (1 - k); g.fillStyle = `rgba(255,220,80,${0.4 * (1 - k)})`; g.fillRect(to[0] - w, -10, w * 2, to[1] + 10); g.globalCompositeOperation = 'source-over'; for (let i = 0; i < 3; i++) arc([320 + rand(-30, 30), -10], to, 9 * (1 - k) + 1); for (let i = 0; i < 9; i++) { const an = Math.PI * (i / 8); arc(to, [to[0] + Math.cos(an) * 230 * (0.3 + k), to[1] + Math.sin(an) * 60], 2); } const r = 30 + k * 320; g.globalAlpha = 1 - k; g.drawImage(RING, to[0] - r, to[1] - r * 0.3, r * 2, r * 0.6); g.globalAlpha = 1; glow(to[0], to[1], 150, '#ffe060', 1 - k); }
 }
@@ -178,7 +180,8 @@ function drawPhoenix(x, y, s, flap, ang, t) {
   g.restore();
 }
 function phoenixFx(T, t) {
-  if (T >= CT.fire && T < CT.hitFire) { const born = ease((T - CT.fire) / 0.6), fly = clamp((T - CT.fire - 0.55) / (CT.dive - CT.fire - 0.55)), dive = clamp((T - CT.dive) / (CT.hitFire - CT.dive));
+  if (C.var[1] && T >= CT.fire && T < CT.hitFire) fireAlt(C.var[1], T, t);
+  if (!C.var[1] && T >= CT.fire && T < CT.hitFire) { const born = ease((T - CT.fire) / 0.6), fly = clamp((T - CT.fire - 0.55) / (CT.dive - CT.fire - 0.55)), dive = clamp((T - CT.dive) / (CT.hitFire - CT.dive));
     g.fillStyle = `rgba(40,4,0,${0.34 * born})`; g.fillRect(-10, -10, W + 20, H + 20);
     let x, y, s, ang = 0; if (dive <= 0) { x = lerp(ORBX[1], 320, ease(fly)) - Math.sin(fly * Math.PI) * 170; y = lerp(ORBY, 62, ease(fly)); s = 0.15 + born * 0.55 + fly * 0.3; ang = Math.sin(fly * Math.PI) * -0.5; }
     else { const k = dive * dive; x = 320; y = lerp(62, CHEST[1], k) - Math.sin(Math.min(1, dive * 2.2) * Math.PI) * 34; s = 1 + 0.3 * k; ang = Math.PI * ease(dive * 1.8); }
@@ -201,7 +204,7 @@ function holyFx(T, t) {
   if (T < CT.light || T > CT.pillar + 1.7) return; holySprites(); const a = clamp((T - CT.light) / 0.4) * clamp((CT.pillar + 1.7 - T) / 0.5);
   g.fillStyle = `rgba(20,10,50,${0.3 * a})`; g.fillRect(-10, -10, W + 20, H + 20);
   const grow = ease((T - CT.light) / 0.55); g.save(); g.translate(320, 34); g.scale(1, 0.3); g.rotate(t * 0.8); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.9 * a; g.drawImage(HALOC, -300 * grow, -300 * grow, 600 * grow, 600 * grow); g.rotate(-t * 2.1); g.globalAlpha = 0.55 * a; g.drawImage(HALOC, -170 * grow, -170 * grow, 340 * grow, 340 * grow); g.restore(); glow(320, 34, 180 * grow, '#ffe890', 0.6 * a);
-  [2, 0, 4, 1, 3].forEach((hk, i) => { const start = CT.swords + i * 0.13; if (T < start || T > CT.pillar + 0.9) return; const fall = clamp((T - start) / 0.28), [hx, hy] = headAt(hk), y = lerp(-150, hy + 16, fall * fall), x = lerp(320 + (hx - 320) * 0.55, hx, fall), h = hk === 4 ? 170 : 132, w = h * 0.31;
+  if (C.var[3]) holyAlt(C.var[3], T, t, a); else [2, 0, 4, 1, 3].forEach((hk, i) => { const start = CT.swords + i * 0.13; if (T < start || T > CT.pillar + 0.9) return; const fall = clamp((T - start) / 0.28), [hx, hy] = headAt(hk), y = lerp(-150, hy + 16, fall * fall), x = lerp(320 + (hx - 320) * 0.55, hx, fall), h = hk === 4 ? 170 : 132, w = h * 0.31;
     g.globalAlpha = a; g.drawImage(SWORD, x - w / 2, y - h, w, h); if (fall < 1) { g.globalAlpha = 0.45; g.drawImage(SWORD, x - w / 2, y - h - 36, w, h); } g.globalAlpha = 1; glow(x, y, fall < 1 ? 26 : 44, '#ffe070', 0.9 * a);
     if (fall >= 1) { const q = clamp((T - start - 0.28) / 0.4); if (q < 1) { g.globalAlpha = 1 - q; const r = 12 + q * 66; g.drawImage(RING, x - r, y - r * 0.45, r * 2, r * 0.9); g.globalAlpha = 1; } } });
   if (T >= CT.pillar && T < CT.pillar + 1.6) { const k = (T - CT.pillar) / 1.6, al = clamp(k * 8) * clamp((1 - k) * 3), w = 92 * ease(k * 5) * (1 + 0.06 * Math.sin(t * 40)); g.globalCompositeOperation = 'lighter';
