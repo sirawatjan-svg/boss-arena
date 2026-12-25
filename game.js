@@ -106,7 +106,7 @@ function update(dt) {
     ch = 1; if (skClock() < S.end) {
       if (S.skill === 'bolt') { S.next -= dt; if (S.next <= 0) { S.next = 0.12; for (let n = 0, k = 0; n < 3 && k < 60; k++) { const p = onFloor(0.94); if (S.safes.some((s) => inEll(p.x, p.y, s, 1.12))) continue; newBolt(p.x, p.y, n === 0); n++; } S.shake = Math.max(S.shake, 0.18); S.flash = Math.max(S.flash, 0.3); if (Math.random() < 0.12) thunder(0.6); }
       mages.forEach((m) => { if (!S.safes.some((s) => inEll(m.x, m.y, s))) { if (m.inv <= 0 && m.hp > 0) newBolt(m.x, m.y, true); hit(m); } }); }
-    } else { setMode('after'); S.msg = `ยังยืนอยู่ ${mages.filter((m) => m.hp > 0).length} / ${mages.length} คน`; if (!window.FLOW_ON && mages.filter((m) => m.hp > 0).length * 2 < mages.length) startFinale('lose'); }
+    } else { mages.forEach((m) => { m.shield = 0; }); setMode('after'); S.msg = `ยังยืนอยู่ ${mages.filter((m) => m.hp > 0).length} / ${mages.length} คน`; if (!window.FLOW_ON && mages.filter((m) => m.hp > 0).length * 2 < mages.length) startFinale('lose'); }
   } else if (S.mode === 'counter') counterUpdate(dt);
   else if (S.mode === 'phase') phaseUpdate(dt);
   else if (finale()) finaleUpdate(dt);

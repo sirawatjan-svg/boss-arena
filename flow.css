@@ -73,3 +73,16 @@
 .herocard.top{top:21%;font-size:.6em}
 @keyframes heroin{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* ป้ายรวมหลายชื่อ + ช่วงเตรียมตัว */
+.herocard.multi{padding:.5em 1.6em}.mgrid{display:grid;grid-template-columns:repeat(3,auto);gap:.4em 2em;margin-top:.3em}.mcell{display:flex;align-items:center;gap:.5em}.herocard .mcell .hpic{width:4em}
+.prep{position:absolute;left:50%;top:3.6em;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.35em;white-space:nowrap;padding:.6em 1.6em;background:#12062aee}
+.preprow{display:flex;gap:.8em}.tip{border:3px solid;padding:.2em .8em;font-size:1.05em}.tip.ok{border-color:#35d089}.tip.no{border-color:#ff4a5a}.tip.star{border-color:var(--gold)}
+.herocard .px,.toast .px,.star span,.prep .px{flex-wrap:nowrap;white-space:nowrap}
+/* หน้าประกาศผล: กระชับให้พอดีจอเมื่อคนเยอะ */
+#flow.s-results #fui{padding-top:.7em;gap:.3em}
+#flow.s-results #fui>*{flex:none}
+#flow.s-results .podium{margin:0}
+#flow.s-results .p1 .block{height:4.2em}#flow.s-results .p2 .block{height:3.1em}#flow.s-results .p3 .block{height:2.4em}
+#flow.s-results .stars{font-size:.82em;min-height:0;align-items:center}
+#flow.s-results .others{max-height:7em;font-size:.82em}#flow.s-results .missed{max-height:7em;font-size:.72em}

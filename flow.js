@@ -37,12 +37,15 @@ const FT = (() => {
   const heroBox = h('div', { id: 'hero' }); root.append(heroBox);
   let wins = [], winUntil = 0;
   function heroTick() {
-    const now = performance.now(); if (!wins.length || now < winUntil) return; const w = wins.shift(), c = CLASSES[w.cls]; winUntil = now + (wins.length > 2 ? 1500 : 2600);
+    const now = performance.now(); if (!wins.length || now < winUntil) return;
+    const many = wins.length >= 3 ? wins.filter((x) => x.title === wins[0].title).slice(0, 6) : null;
+    if (many && many.length >= 3) { wins = wins.filter((x) => !many.includes(x)); winUntil = now + 3200; const e2 = h('div', { class: 'herocard multi' + (scene === 'boss' ? ' top' : ''), style: '--c:#ffd65a' }, h('div', { class: 'rays' }), h('div', { class: 'htx' }, T(many[0].title + ' ' + many.length + ' คน!', 'white', 'font-size:1.6em'), h('div', { class: 'mgrid' }, ...many.map((x) => h('div', { class: 'mcell' }, h('div', { class: 'hpic' }, mageCard(x.cls)), T(x.who, 'gold', 'font-size:2em')))))); heroBox.replaceChildren(e2); setTimeout(() => e2.remove(), 3120); fx('safe', { g: 0.9 }); return; }
+    const w = wins.shift(), c = CLASSES[w.cls]; winUntil = now + (wins.length > 1 ? 1700 : 2600);
     const e = h('div', { class: 'herocard' + (scene === 'boss' ? ' top' : ''), style: '--c:' + c.col }, h('div', { class: 'rays' }), h('div', { class: 'hpic' }, mageCard(w.cls)),
       h('div', { class: 'htx' }, T(w.title, 'white', 'font-size:1.35em'), T(w.who, 'gold', 'font-size:' + (w.who.length > 9 ? 4.2 : 5.6) + 'em'), T(w.sub, 'green', 'font-size:1.25em')));
     heroBox.replaceChildren(e); setTimeout(() => e.remove(), winUntil - now - 80); fx('safe', { g: 0.9 }); fx('boom', { g: 0.3, rate: 1.5 });
   }
-  function hero(cls2, who, title, sub) { wins.push({ cls: cls2, who, title, sub }); if (wins.length > 12) wins.shift(); }
+  function hero(cls2, who, title, sub) { wins.push({ cls: cls2, who, title, sub }); if (wins.length > 48) wins.shift(); }
   // ห้องที่มีนักเรียนจริงไม่เกิน 2 คน = กำลังลองเล่น ให้บอทมีชื่อและโชว์ผลงานด้วย
   const testing = () => players.size <= 2;
   function reward(m, p) {
@@ -54,7 +57,7 @@ const FT = (() => {
     announce(m.el, who.name, 'ตอบถูก ' + who.streak + ' ข้อติดกัน!', 'fire');
     if (drive && drive.kind !== 'fallen') { if (p) p.miniDue = true; else if (Math.random() < 0.7) reward(m, null); }
   }
-  function shield(m, p) { m.shield = 5; hero(m.el, (p || m).name, 'โล่ผู้พิทักษ์!', 'เข้ามายืนชิด จะไม่โดนโจมตี'); fx('safe', { g: 0.6, rate: 0.8 }); }
+  function shield(m, p) { m.shield = (S.mode === 'warn' ? Math.max(0, S.warn - S.mt) : 0) + 8; hero(m.el, (p || m).name, 'โล่ผู้พิทักษ์!', 'เข้ามายืนชิด จะไม่โดนโจมตี'); fx('safe', { g: 0.6, rate: 0.8 }); }
 
   // ---------- คำถาม ----------
   const allSets = () => [...EXAM_SETS, ...cfg.custom];
@@ -67,15 +70,16 @@ const FT = (() => {
     p.pq = { id: ++qSeq, text: src.text, c, correct: c.indexOf(right), explain: src.explain || '', src, el: 0, pick: null, ok: false, gain: 0, wait: 0 };
     sendOne(p);
   }
+  function startMini(p) { p.miniDue = false; p.pq = null; p.mini = { id: ++qSeq, el: 0, time: 9 }; sendOne(p); }
   // หลอดสวนกลับนับเฉพาะคนที่ยังยืน ด่านชุบถามเฉพาะคนล้ม
   const canAsk = (m) => !!drive && !drive.over && (drive.kind !== 'fallen' || m.hp <= 0);
   function startDrive(kind, time, need) {
     drive = { kind, time, el: 0, need, got: 0, over: false, names: [], sfx: 0 };
     mages.forEach((m) => { m.next = 2.5 + Math.random() * (kind === 'gather' ? 12 : 9); });
-    for (const p of players.values()) { p.pq = null; const m = mages[p.mi]; if (m && canAsk(m)) nextFor(p); }
+    for (const p of players.values()) { p.pq = null; const m = mages[p.mi]; if (!m || !canAsk(m)) continue; if (p.miniDue && kind !== 'fallen') startMini(p); else nextFor(p); }
     broadcast();
   }
-  function endDrive() { if (!drive) return; drive = null; for (const p of players.values()) { p.pq = null; p.mini = null; p.miniDue = false; } sendMe(); broadcast(); }
+  function endDrive() { if (!drive) return; drive = null; for (const p of players.values()) { p.pq = null; if (p.mini) { p.mini = null; p.miniDue = true; } } sendMe(); broadcast(); }
   function finishDrive() { drive.over = true; fx('tick_last', { g: 0.4 }); sendMe(); broadcast(); }
   function driveTick(dt) {
     if (!drive || drive.over) return; drive.el += dt;
@@ -84,7 +88,7 @@ const FT = (() => {
       if (p.mini) { p.mini.el += dt; if (p.mini.el >= p.mini.time) { p.mini = null; if (canAsk(m)) nextFor(p); else sendOne(p); } continue; }
       if (!a) { if (canAsk(m)) nextFor(p); continue; }
       if (a.pick === null) { a.el += dt; if (a.el >= cfg.qTime) { a.pick = -1; a.wait = 2.5; p.streak = 0; sendOne(p); } }
-      else { a.wait -= dt; if (a.wait <= 0) { if (p.miniDue && canAsk(m)) { p.miniDue = false; p.pq = null; p.mini = { id: ++qSeq, el: 0, time: 9 }; sendOne(p); } else if (canAsk(m)) nextFor(p); else { p.pq = null; sendOne(p); } } }
+      else { a.wait -= dt; if (a.wait <= 0) { if (p.miniDue && canAsk(m)) { startMini(p); } else if (canAsk(m)) nextFor(p); else { p.pq = null; sendOne(p); } } }
     }
     for (const m of mages) if (!m.human && canAsk(m) && drive.el >= m.next) { m.next = drive.el + 9 + Math.random() * 8; answered(m, Math.random() < m.skill, null); }
   }
@@ -107,7 +111,7 @@ const FT = (() => {
   // ป้ายชื่อใต้เท้านักเรียนจริง
   const TAGS = {};
   function tag(name) { let c = TAGS[name]; if (!c) { c = document.createElement('canvas'); const x = c.getContext('2d'); x.font = 'bold 15px "Leelawadee UI",Tahoma'; c.width = Math.ceil(x.measureText(name).width) + 8; c.height = 22; x.font = 'bold 15px "Leelawadee UI",Tahoma'; x.lineWidth = 4; x.strokeStyle = '#08040f'; x.strokeText(name, 4, 16); x.fillStyle = '#fff'; x.fillText(name, 4, 16); TAGS[name] = c; } return c; }
-  window.FLOW_TAGS = () => { for (const m of mages) if (m.human || (m.shield > 0 && testing())) { const fast = m.shield > 0, c = tag(m.name), z = fast ? 1 : players.size > 20 ? 0.36 : 0.5; if (fast) { g.fillStyle = '#ffd21f'; g.fillRect(m.x - c.width * z / 2, m.y + 6, c.width * z, c.height * z - 4); } g.drawImage(c, m.x - c.width * z / 2, m.y + 4, c.width * z, c.height * z); } };
+  window.FLOW_TAGS = () => { for (const m of mages) if (m.human || (m.shield > 0 && testing())) { const fast = m.shield > 0, c = tag(m.name), z = fast ? 0.75 : st.prep > 0 ? (players.size > 20 ? 0.55 : 0.85) : players.size > 20 ? 0.36 : 0.5; if (fast) { g.fillStyle = '#ffd21f'; g.fillRect(m.x - c.width * z / 2, m.y + 6, c.width * z, c.height * z - 4); } g.drawImage(c, m.x - c.width * z / 2, m.y + 4, c.width * z, c.height * z); } };
 
   // ---------- เครือข่าย ----------
   const rank = () => [...players.values()].sort((a, b) => b.score - a.score);
@@ -150,7 +154,7 @@ const FT = (() => {
     if (scene === 'gather') msg.bar = Math.round(st.bar);
     if (scene === 'boss') {
       const r = (v) => Math.round(v), T0 = skClock(), humans = new Set([...players.values()].map((p) => p.mi)), live = T0 >= 0 && S.skill !== 'bolt' && S.skill !== 'void' ? S.hz.filter((z) => T0 >= z.show && T0 < z.at + z.dur).map((z) => ({ k: z.k, x: r(z.x || 0), y: r(z.y || 0), rx: z.rx, ry: z.ry, r0: z.r0, r1: z.r1, a0: z.a0, a1: z.a1, c: z.c, p: Math.round(z.p * 10) / 10, on: z.on })) : [];
-      msg.g = { mode: S.mode, sk: S.skill, hz: live, counter: S.mode === 'counter' ? 1 : -1, cine: S.mode === 'phase' || S.cine < CINE, finale: finale() || '', left: Math.ceil(S.warn - S.mt), msg: S.msg, boss: S.boss, phase: S.phase, safes: S.mode === 'warn' || S.mode === 'strike' ? S.safes.map((s) => [r(s.x), r(s.y)]) : [] };
+      msg.g = { prep: st.prep > 0 ? 1 : 0, mode: S.mode, sk: S.skill, hz: live, counter: S.mode === 'counter' ? 1 : -1, cine: S.mode === 'phase' || S.cine < CINE, finale: finale() || '', left: Math.ceil(S.warn - S.mt), msg: S.msg, boss: S.boss, phase: S.phase, safes: S.mode === 'warn' || S.mode === 'strike' ? S.safes.map((s) => [r(s.x), r(s.y)]) : [] };
       msg.m = mages.map((m, i) => { const a = [r(m.x), r(m.y), m.el, m.hp, m.dir, m.move > 5 ? 1 : 0]; if (humans.has(i)) { const safe = T0 >= 0 && skSafe(m.x, m.y, T0), near = T0 >= 0 && !safe ? skNear(m.x, m.y, T0) : null; a.push(safe ? 1 : 0, near ? r(near[0]) : 0, near ? r(near[1]) : 0, m.ice > 0 ? 1 : 0, Math.round(((suckPose(m) || { k: 0 }).k) * 10) / 10, m.shield > 0 ? 1 : 0); } return a; });
     }
     if (scene === 'results') msg.res = { win: st.win, top: rank().slice(0, 3).map((p) => [p.name, p.score]) };
@@ -295,7 +299,7 @@ const FT = (() => {
     if (st.bonus) { S.boss = 92; S.bossShow = 92; }
     show('cine'); startCine(); runGame();
   }
-  function startBoss() { st = { ...st, b: 'wait', wait: 3, round: 0, time: 0, asking: false }; show('boss'); st.panel = h('div', { class: 'panel qbox boss' }); st.info = h('div', { class: 'binfo' }); st.count = h('div', { class: 'bcount' }); hud.replaceChildren(st.info, st.count, st.panel); st.panel.hidden = true; }
+  function startBoss() { st = { ...st, b: 'wait', wait: 14, prep: 14, round: 0, time: 0, asking: false }; show('boss'); st.panel = h('div', { class: 'panel qbox boss' }); st.info = h('div', { class: 'binfo' }); st.count = h('div', { class: 'bcount' }); st.sec = h('div'); st.prepBox = h('div', { class: 'prep panel' }, T('เตรียมตัว!', 'gold', 'font-size:2.6em'), T('ลองขยับจอย แล้วหาชื่อตัวเองบนจอใหญ่', 'white', 'font-size:1.3em'), h('div', { class: 'preprow' }, h('div', { class: 'tip ok' }, T('วงเขียว = เข้าไปยืน', 'green')), h('div', { class: 'tip no' }, T('วงแดง = หนีออกมา', 'red')), h('div', { class: 'tip star' }, T('ตอบถูก 3 ข้อติด = ได้โล่', 'gold'))), st.sec); hud.replaceChildren(st.info, st.count, st.panel, st.prepBox); st.panel.hidden = true; }
   const alive = () => mages.filter((m) => m.hp > 0).length;
   function ask(kind, time, need, title, sub) { st.asking = true; st.panel.hidden = false; drawDrive(st.panel, title, sub, true); startDrive(kind, time, need); music(null); }
   const askCounter = () => { const need = Math.max(1, Math.ceil(cfg.pass * alive() * 1.5)); ask('counter', cfg.qTime + 10, need, 'สวนกลับ! ตอบบนมือถือของตัวเอง', 'หลอดเต็มก่อนหมดเวลา = ปล่อยท่าสวน'); };
@@ -305,6 +309,7 @@ const FT = (() => {
     PX(st.info, `รอบ ${Math.max(1, st.round)}`, 'gold'); PX(st.count, `ยืนอยู่ ${alive()}/${mages.length}`, alive() * 2 < mages.length ? 'red' : 'green');
     if (finale()) { if (st.b !== 'finale') { st.b = 'finale'; closeAsk(); } else if (S.mt > (S.mode === 'win' ? WT.end : LT.end) + 1.5) results(S.mode === 'win'); return; }
     if (st.b === 'wait') {
+      if (st.prep > 0) { st.prep -= dt; if (st.prep <= 0) { st.prepBox.remove(); fx('tick_last', { g: 0.5 }); } else PX(st.sec, 'มังกรจะโจมตีใน ' + Math.ceil(st.prep), 'fire'); }
       st.wait -= dt; if (st.wait > 0 || (S.mode !== 'idle' && S.mode !== 'after')) return;
       if (st.round >= cfg.rounds * 3 + 6) return startFinale('lose');
       if (st.time > 720 && S.phase < 3) { S.msg = 'มังกรหมดความอดทน!'; st.wait = 2; return startPhase(3); }

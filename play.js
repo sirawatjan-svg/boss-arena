@@ -130,12 +130,13 @@
     if (G.counter >= 0) { const col = ELEM[mm[2]]; g.fillStyle = col.m; g.globalAlpha = 0.16 + 0.1 * Math.sin(t * 8); g.fillRect(0, VIEW.y, PW, VIEW.h); g.globalAlpha = 1; say(mm[3] > 0 ? 'ส่งพลัง' + col.n + '!' : 'รอแสงชุบชีวิต', 180, 30, 27); say('ดูบนจอ!', 180, 68, 19, 'white'); }
     else if (warn || strike) { say(safe ? sk.safeTip : sk.tip, 180, 30, 26, safe ? 'green' : 'red'); say(warn ? sk.verb + ' ' + G.left : sk.name, 180, 68, 20, warn ? 'white' : 'fire'); if (warned !== G.sk + G.mode) { warned = G.sk + G.mode; vib(warn ? [60, 60, 60] : 120); } }
     else if (G.mode === 'after') say(hp === 2 ? 'รอดแล้ว เก่งมาก!' : hp === 1 ? 'เหลือหัวใจดวงเดียว!' : 'ล้มแล้ว รอแสงชุบ', 180, 46, 25, hp === 2 ? 'green' : 'red');
+    else if (G.prep) { warned = ''; say('ลองขยับจอยดู!', 180, 30, 26, 'gold'); say('หาตัวเองบนจอใหญ่', 180, 68, 19, 'white'); }
     else { warned = ''; say(hp > 0 ? 'เตรียมตัว! ดูบนจอ' : 'ล้มแล้ว รอแสงชุบ', 180, 46, 23, hp > 0 ? 'gold' : 'red'); }
     say('คุณอยู่: ' + area(mm[0], mm[1]), 112, 390, 17, 'white');
     for (let i = 0; i < 2; i++) { g.fillStyle = i < hp ? '#ff4668' : '#4a2440'; heart(292 + i * 36, 390, 13); }
     g.beginPath(); g.arc(STICK.x, STICK.y, STICK.r, 0, 7); g.fillStyle = '#ffffff14'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#ffd97a99'; g.stroke(); g.beginPath(); g.arc(STICK.x + joy.x * 46, STICK.y + joy.y * 46, 31, 0, 7); g.fillStyle = '#ffd97acc'; g.fill();
     say(me.name, mm[11] ? 150 : 180, 616, mm[11] ? 30 : 18, mm[11] ? 'gold' : 'violet');
-    if ((warn || strike) && hp > 0 && (me.shield > 0 || mm[11])) { if (!mm[11]) say('กดโล่ตอนใกล้โดน', 180, 414, 14, 'gold'); const on = me.shield > 0 && !mm[11]; g.beginPath(); g.arc(SHIELD.x, SHIELD.y, SHIELD.r + (on ? Math.sin(t * 8) * 2 : 0), 0, 7); g.fillStyle = mm[11] ? '#ffe060' : on ? '#e8761c' : '#3a2a4a'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffd97a'; g.stroke(); say(mm[11] ? 'กางอยู่' : 'โล่', SHIELD.x, SHIELD.y - 7, 17, 'white'); say('x' + (me.shield || 0), SHIELD.x, SHIELD.y + 17, 16, 'gold'); }
+    if ((warn || strike) && hp > 0 && (me.shield > 0 || mm[11])) { if (!mm[11]) say('กดโล่ = คุ้มกันจนจบท่านี้', 180, 414, 14, 'gold'); const on = me.shield > 0 && !mm[11]; g.beginPath(); g.arc(SHIELD.x, SHIELD.y, SHIELD.r + (on ? Math.sin(t * 8) * 2 : 0), 0, 7); g.fillStyle = mm[11] ? '#ffe060' : on ? '#e8761c' : '#3a2a4a'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#ffd97a'; g.stroke(); say(mm[11] ? 'กางอยู่' : 'โล่', SHIELD.x, SHIELD.y - 7, 17, 'white'); say('x' + (me.shield || 0), SHIELD.x, SHIELD.y + 17, 16, 'gold'); }
     if (S.paused) { g.fillStyle = 'rgba(4,8,20,0.7)'; g.fillRect(0, 0, PW, PH); say('ครูหยุดเกมชั่วคราว', 180, 300, 28, 'white'); }
     if (hurtT > 0) { g.fillStyle = `rgba(255,40,60,${hurtT * 0.6})`; g.fillRect(0, 0, PW, PH); }
   }
