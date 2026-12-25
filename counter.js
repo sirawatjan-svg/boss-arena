@@ -29,6 +29,7 @@ function counterZoom() {
   if (T < CT.gather) { y = 215; z = 1 + 0.16 * ease(T / CT.gather); }
   else if (C.fin && T >= C.fin) { if (T < C.fin + 1.3) { y = 190; z = 1.06 + 0.1 * clamp((T - C.fin) / 1.3); } else if (T < C.fin + 2.2) z = 1.02; }
   else if (T < CT.end - 1.6) { const shot = [...C.shots].reverse().find((q) => T >= q.at); if (shot) [x, y, z, r] = SHOTS[shot.e][shot.v]; }
+  x = 320 + (x - 320) * 0.25; y = 180 + (y - 180) * 0.4; z = 1 + (z - 1) * 0.25; r *= 0.35;   // ซูมแค่เบาๆ ต้องเห็นมังกรครบห้าหัวตลอดท่าสวน
   const dt = clamp(Math.abs(S.t - CCAM.t), 0, 0.1), k = 1 - Math.exp(-dt * 8); CCAM.t = S.t; CCAM.x = lerp(CCAM.x, x, k); CCAM.y = lerp(CCAM.y, y, k); CCAM.z = lerp(CCAM.z, z, k); CCAM.r = lerp(CCAM.r, r, k);
   if (CCAM.z < 1.004) { C.view = null; cv.style.transform = ''; return; }
   // ซูมเผื่อขอบตามมุมเอียง จะได้ไม่เห็นพื้นดำที่มุมจอ

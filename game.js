@@ -62,7 +62,7 @@ const S = { phase: 1, pt: 0, freeze: 0, boss: 100, hurt: 0, skill: 'bolt', pick:
 // สปริง: ทำให้หัว ปาก ปีก เคลื่อนแบบมีน้ำหนัก ไม่กระตุก
 const SP = {}; const spring = (n, target, k, c, dt) => { const s = SP[n] || (SP[n] = { x: target, v: 0 }); const steps = Math.max(1, Math.ceil(dt / 0.012)), h = dt / steps; for (let i = 0; i < steps; i++) { s.v += ((target - s.x) * k - s.v * c) * h; s.x += s.v * h; } return s.x; };
 // [หัว, ด้าน, x, y, โคนคอ x, y]
-const NECKS = [[2, -1, 66, 130, 230, 184], [3, 1, 574, 130, 410, 184], [0, -1, 152, 52, 264, 138], [1, 1, 488, 52, 376, 138]];
+const NECKS = [[2, -1, 66, 102, 230, 184], [3, 1, 574, 102, 410, 184], [0, -1, 152, 52, 264, 138], [1, 1, 488, 52, 376, 138]];
 const snarl = [0, 0, 0, 0, 0];
 function setMode(m) { S.mode = m; S.mt = 0; }
 // สุ่มท่าแบบถุงไพ่: ครบทั้งห้าธาตุก่อนจึงวนใหม่ และไม่ซ้ำท่าติดกัน
@@ -234,7 +234,7 @@ function pose(dt) {
     B.heads[k] = { k, s, view: 1 - V, bx, by: by + Math.sin(t * 1.1) * 2, rise: rise(0.08 + n * 0.12), x: spring('x' + k, x, 34, 8, dt), y: spring('y' + k, y, 34, 8, dt), tilt: spring('t' + k, tilt, 60, 10, dt), open: spring('o' + k, open, 260, 26, dt) };
   }
   const fv = mouthAt(4), fo = fv > 0.02 ? 5 + 37 * fv : ro ? 8 : snarl[4] > 0 ? 17 : Math.max(0, Math.sin(t * 1.1)) * 2.5 + (S.mode === 'strike' ? 24 : 0), fk = flying() ? clamp((LAND - S.cine) / 0.5) : 0;
-  B.front = { x: spring('fx', 320 + Math.sin(t * 0.6) * 5 + (me.x - 320) / 50, 26, 7, dt), y: spring('fy', 104 - 34 * V + Math.sin(t * 1.1) * 3 - ro * 6, 30, 8, dt), open: spring('fo', fo, 260, 26, dt), tilt: spring('ft', lerp(Math.sin(t * 0.7) * 0.025 + (me.x - 320) / 5200, Math.sin(S.cine * 3.4) * 0.1, fk), 40, 9, dt), rise: rise(0.55) };
+  B.front = { x: spring('fx', 320 + Math.sin(t * 0.6) * 5 + (me.x - 320) / 50, 26, 7, dt), y: spring('fy', 82 - 14 * V + Math.sin(t * 1.1) * 3 - ro * 6, 30, 8, dt), open: spring('fo', fo, 260, 26, dt), tilt: spring('ft', lerp(Math.sin(t * 0.7) * 0.025 + (me.x - 320) / 5200, Math.sin(S.cine * 3.4) * 0.1, fk), 40, 9, dt), rise: rise(0.55) };
   if (S.hurt > 0) { B.front.x += Math.sin(t * 46) * 7 * S.hurt; B.front.y += 16 * S.hurt; B.front.open = Math.max(B.front.open, 34 * S.hurt); }
   { const q = phasePose(4, 0, { x: B.front.x, y: B.front.y, tilt: B.front.tilt, open: B.front.open / 56 }); if (S.mode === 'phase') { B.front.x = q.x; B.front.y = q.y; B.front.tilt = q.tilt * 0.3; B.front.open = q.open * 56; } }
   if (finale()) { const q = finalePose(4, 0, { x: B.front.x, y: B.front.y, tilt: B.front.tilt, open: B.front.open / 56 }); B.front.x = q.x; B.front.y = q.y; B.front.tilt = q.tilt * 0.3; B.front.open = clamp(q.open, 0, 1) * 56; }

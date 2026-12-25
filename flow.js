@@ -142,7 +142,7 @@ const FT = (() => {
     if (p) { const a = p.pq; a.ok = ok; a.gain = ok ? 100 + Math.round(50 * Math.max(0, 1 - a.el / cfg.qTime)) : 0; a.wait = ok ? 1.6 : 4; p.asked++; if (ok) { p.score += a.gain; p.correct++; } else wrong[a.src.text] = (wrong[a.src.text] || 0) + 1; }
     streak(m, p, ok); if (!p && ok) m.score += 100;
     if (!ok || !drive) return;
-    if (drive.kind === 'gather') { st.bar = Math.min(100, st.bar + st.per); Rite.add(m.el); if (st.atk) st.atk.got++; }
+    if (drive.kind === 'gather') { st.bar = Math.min(100, st.bar + st.per); Rite.add(m); if (st.atk) st.atk.got++; }
     if (drive.kind !== 'counter' || m.hp > 0) drive.got++;
     if (drive.kind === 'fallen' && m.hp <= 0) { m.hp = 1; m.inv = 3; }
     if (p) { drive.names.unshift(p.name); drive.names.length = Math.min(6, drive.names.length); }
@@ -251,31 +251,16 @@ const FT = (() => {
     st.alarm = h('div', { class: 'alarm', hidden: true }, h('div', { class: 'afill' }), h('b'));
     const bar = h('div', { class: 'power' }, h('div', { class: 'powfill' }), ...MARKS.map((m) => h('div', { class: 'mark', style: `left:${m.need}%` })), h('div', { class: 'powtxt' }));
     st.bars = { fill: bar.firstChild, txt: bar.lastChild, time: h('div', { style: 'font-size:1.6em' }), next: h('div', { style: 'font-size:1em' }) };
-    st.box = h('div', { class: 'panel qbox' }); st.walls = [h('div', { class: 'wall wl' }), h('div', { class: 'wall wr' })]; Rite.reset();
+    st.box = h('div', { class: 'panel qbox' }); st.walls = []; Rite.reset();
     show('gather', h('div', { class: 'gtop' }, T('รวมพลังผนึกประตู', 'gold', 'font-size:1.9em'), bar, h('div', { class: 'row tight' }, st.bars.time, st.bars.next)), h('div', { class: 'grow' }), st.box, ...st.walls);
     gatherAsk();
   }
   function gatherAsk() { drawDrive(st.box, 'หยิบมือถือ! ตอบคำถามของตัวเอง', 'ตอบถูก 3 ข้อติดกัน = ภารกิจพิเศษ · ได้เติมพลังเพิ่มและโล่ผู้พิทักษ์', false); st.dui.stars = h('div', { class: 'stars' }); st.dui.wall = st.walls; st.box.insertBefore(st.alarm, st.box.children[1]); st.box.append(st.dui.stars); startDrive('gather', cfg.gather, 100); }
-  // กองทัพนักเวทสองข้าง: ใครยังไม่ตอบ = หลับตัวเทา · ตอบถูก = ตื่น กระโดดปล่อยพลัง · ทำภารกิจ = ออร่าทอง
-  const FACE = [];
-  function face(e) {
-    if (!FACE[e] && SHEETS) { const c = document.createElement('canvas'); c.width = 108; c.height = 140; c.getContext('2d').drawImage(SHEETS[e], 0, 0, 108, 140, 0, 0, 108, 140); FACE[e] = c.toDataURL(); }
-    return FACE[e] || '';
-  }
-  function army(walls) {
-    const all = testing() ? [...players.values(), ...mages.filter((m) => !m.human)] : [...players.values()], half = Math.ceil(all.length / 2);
-    st.army = st.army || new Map();
-    all.forEach((a, i) => {
-      const cls2 = a.cls ?? a.el, side = i < half ? 0 : 1; let n = st.army.get(a);
-      if (!n) { const img = h('img', { alt: '' }), pips = h('i'), star = h('b'), el = h('div', { class: 'hm', style: `--c:${CLASSES[cls2].col};--d:${(i % 7) * -0.23}s` }, h('em', {}, 'z z'), pips, h('div', { class: 'body' }, h('u'), img), h('span', {}, a.name), star); n = { el, img, pips, star, k: '', good: a.correct || 0, streak: a.streak || 0, seen: false }; st.army.set(a, n); walls[side].append(el); }
-      if (!n.img.src && face(cls2)) n.img.src = face(cls2);
-      const good = a.correct || 0, streak = a.streak || 0, busy = !!(a.mini || a.miniDue), awake = good > 0 || streak > 0 || a.missions > 0 || (!a.human && a.score > 0), k = [awake, streak, good, busy, a.missions].join();
-      if (k === n.k) return; const up = good > n.good || streak > n.streak, miss = n.seen && !up && streak < n.streak; n.k = k; n.good = good; n.streak = streak; n.seen = true;
-      n.el.classList.toggle('sleep', !awake); n.el.classList.toggle('busy', busy); n.el.classList.toggle('won', a.missions > 0);
-      const p = busy ? 3 : streak % 3; n.pips.textContent = '●'.repeat(p); n.star.textContent = a.missions ? '★' + a.missions : '';
-      if (up || miss) { const c = up ? 'hit' : 'miss'; n.el.classList.remove('hit', 'miss'); void n.el.offsetWidth; n.el.classList.add(c); }
-    });
-    walls.forEach((w) => { w.classList.toggle('few', all.length <= 16); w.classList.toggle('rally', !!st.atk); });
+  // คนที่ยืนหน้าประตู: นักเรียนจริง (ห้องทดลองรวมตัวคอมด้วย)
+  function actorsNow() {
+    st.actors = testing() ? mages : mages.filter((m) => m.human);
+    st.won = new Set([...players.values()].filter((p) => p.missions > 0).map((p) => mages[p.mi]));
+    st.asleep = st.actors.filter((m) => !Rite.woke(m)).length; Rite.swallow.actors = st.actors;
   }
   function drawDrive(box, title, sub, own) {
     const ui2 = { count: h('div', { class: 'done' }), feed: h('div', { class: 'feed' }) };
@@ -286,7 +271,7 @@ const FT = (() => {
   function updateDrive(countText) {
     const u = st.dui; if (!u || !drive) return; u.count.textContent = countText;
     if (u.fill) { u.fill.style.width = barPct() + '%'; u.prog.style.width = Math.max(0, 1 - drive.el / drive.time) * 100 + '%'; PX(u.txt, Math.floor(barPct()) + '%', 'white'); }
-    if (u.wall) army(u.wall);
+    if (scene === 'gather') actorsNow();
     if (u.stars) { const top = [...players.values(), ...(testing() ? mages.filter((m) => !m.human) : [])].filter((a) => a.score > 0).sort((a, b) => b.score - a.score).slice(0, 3), k2 = top.map((a) => a.name + a.score + a.streak + a.missions).join(); if (u.skey !== k2) { u.skey = k2; u.stars.replaceChildren(...top.map((a, i) => h('div', { class: 'star s' + i }, h('b', {}, i + 1), h('span', {}, a.name), h('em', {}, a.score + (a.missions ? ' · ภารกิจ ' + a.missions : '') + (a.streak >= 2 ? ' · ติดกัน ' + a.streak : ''))))); } }
     const key = drive.names.join(); if (u.key !== key) { u.key = key; u.feed.replaceChildren(...drive.names.map((n) => h('span', { class: 'chip' }, '✓ ' + n))); }
   }
@@ -299,7 +284,7 @@ const FT = (() => {
     const a = st.atk;
     if (a) {
       a.t -= dt; st.alarm.className = 'alarm'; st.alarm.firstChild.style.width = Math.min(100, a.got / a.need * 100) + '%';
-      const asleep = st.army ? [...st.army.values()].filter((n) => n.el.classList.contains('sleep')).length : 0;
+      const asleep = st.asleep || 0;
       st.alarm.lastChild.textContent = `เงามังกรจู่โจม! ตอบถูกอีก ${Math.max(0, a.need - a.got)} ครั้ง` + (asleep ? ` · ยังหลับ ${asleep} คน!` : '');
       if (a.got >= a.need) { st.atk = null; st.atkAt = st.el + 18; st.recoil = 1.6; st.bar = Math.min(100, st.bar + 3); st.alarm.className = 'alarm win'; st.alarm.firstChild.style.width = '100%'; st.alarm.lastChild.textContent = 'ปัดป้องสำเร็จ! ผนึกแกร่งขึ้น'; st.hideAt = st.el + 2.5; gate.flash = 0.35; fx('safe', { g: 1 }); fx('boom', { g: 0.6, rate: 1.4 }); }
       else if (a.t <= 0) { st.atk = null; st.atkAt = st.el + 20; st.cracks++; st.bar = Math.max(0, st.bar - 7); st.alarm.className = 'alarm lose'; st.alarm.lastChild.textContent = 'ผนึกร้าว! พลังหาย 7%'; st.hideAt = st.el + 2.5; gate.strike = { x: 320, t: 0, seed: st.cracks * 13 }; root.classList.remove('quake'); void root.offsetWidth; root.classList.add('quake'); fx('thunder', { g: 1 }); fx('roar_face', { g: 0.8 }); }
@@ -351,26 +336,30 @@ const FT = (() => {
     if (st.bonus) { S.boss = 92; S.bossShow = 92; }
     show('cine'); startCine(); runGame();
   }
-  function startBoss() { st = { ...st, b: 'wait', wait: 14, prep: 14, round: 0, time: 0, asking: false }; show('boss'); st.panel = h('div', { class: 'panel qbox boss' }); st.info = h('div', { class: 'binfo' }); st.count = h('div', { class: 'bcount' }); st.sec = h('div'); st.prepBox = h('div', { class: 'prep panel' }, T('เตรียมตัว!', 'gold', 'font-size:2.6em'), T('ลองขยับจอย แล้วหาชื่อตัวเองบนจอใหญ่', 'white', 'font-size:1.3em'), h('div', { class: 'preprow' }, h('div', { class: 'tip ok' }, T('วงเขียว = เข้าไปยืน', 'green')), h('div', { class: 'tip no' }, T('วงแดง = หนีออกมา', 'red')), h('div', { class: 'tip star' }, T('ตอบถูก 3 ข้อติด = ได้โล่', 'gold'))), st.sec); hud.replaceChildren(st.info, st.count, st.panel, st.prepBox); st.panel.hidden = true; }
+  function startBoss() { st = { ...st, b: 'wait', salvo: null, wait: 14, prep: 14, round: 0, time: 0, asking: false }; show('boss'); st.panel = h('div', { class: 'panel qbox boss' }); st.info = h('div', { class: 'binfo' }); st.count = h('div', { class: 'bcount' }); st.sec = h('div'); st.prepBox = h('div', { class: 'prep panel' }, T('เตรียมตัว!', 'gold', 'font-size:2.6em'), T('ลองขยับจอย แล้วหาชื่อตัวเองบนจอใหญ่', 'white', 'font-size:1.3em'), h('div', { class: 'preprow' }, h('div', { class: 'tip ok' }, T('วงเขียว = เข้าไปยืน', 'green')), h('div', { class: 'tip no' }, T('วงแดง = หนีออกมา', 'red')), h('div', { class: 'tip star' }, T('ตอบถูก 3 ข้อติด = ได้โล่', 'gold'))), st.sec); hud.replaceChildren(st.info, st.count, st.panel, st.prepBox); st.panel.hidden = true; }
   const alive = () => mages.filter((m) => m.hp > 0).length;
   function ask(kind, time, need, title, sub) { st.asking = true; st.panel.hidden = false; drawDrive(st.panel, title, sub, true); startDrive(kind, time, need); music(null); }
   const askCounter = () => { const need = Math.max(1, Math.ceil(cfg.pass * alive() * 1.5)); ask('counter', cfg.qTime + 10, need, 'สวนกลับ! ตอบบนมือถือของตัวเอง', 'หลอดเต็มก่อนหมดเวลา = ปล่อยท่าสวน'); };
   function closeAsk() { endDrive(); st.asking = false; st.panel.hidden = true; }
   function bossTick(dt) {
     st.time += dt;
-    PX(st.info, `รอบ ${Math.max(1, st.round)}`, 'gold'); PX(st.count, `ยืนอยู่ ${alive()}/${mages.length}`, alive() * 2 < mages.length ? 'red' : 'green');
+    PX(st.info, `รอบ ${Math.max(1, st.round)}` + (st.salvo && st.salvo.n > 1 ? ` · ท่า ${Math.max(1, st.salvo.i)}/${st.salvo.n}` : ''), 'gold'); PX(st.count, `ยืนอยู่ ${alive()}/${mages.length}`, alive() * 2 < mages.length ? 'red' : 'green');
     if (finale()) { if (st.b !== 'finale') { st.b = 'finale'; closeAsk(); } else if (S.mt > (S.mode === 'win' ? WT.end : LT.end) + 1.5) results(S.mode === 'win'); return; }
     if (st.b === 'wait') {
       if (st.prep > 0) { st.prep -= dt; if (st.prep <= 0) { st.prepBox.remove(); fx('tick_last', { g: 0.5 }); } else PX(st.sec, 'มังกรจะโจมตีใน ' + Math.ceil(st.prep), 'fire'); }
       st.wait -= dt; if (st.wait > 0 || (S.mode !== 'idle' && S.mode !== 'after')) return;
       if (st.round >= cfg.rounds * 3 + 6) return startFinale('lose');
       if (st.time > 720 && S.phase < 3) { S.msg = 'มังกรหมดความอดทน!'; st.wait = 2; return startPhase(3); }
-      st.round++; window.WARN_MOD = cfg.easy + st.warnMod * (S.phase === 1 ? 1 : 0) + iceBonus(); closeAsk(); mages.forEach((m) => { m.hpBefore = m.hp; }); cast(); if (S.mode === 'warn') { st.b = 'dodge'; st.botShield = testing() ? 2.5 : 0; } else { st.round--; st.wait = 0.5; }
+      const sv = st.salvo || (st.salvo = { n: S.phase, i: 0 }); if (!sv.i) st.round++;   // เฟส 1/2/3 ปล่อย 1/2/3 ท่าติดกันแล้วจึงให้สวน
+      window.WARN_MOD = cfg.easy + st.warnMod * (S.phase === 1 ? 1 : 0) + iceBonus(); closeAsk(); mages.forEach((m) => { m.hpBefore = m.hp; }); cast(); if (S.mode === 'warn') { sv.i++; st.b = 'dodge'; st.botShield = testing() ? 2.5 : 0; } else { if (!sv.i) { st.round--; st.salvo = null; } st.wait = 0.5; }
       return;
     }
     if (st.b === 'dodge') {
       if (st.botShield > 0) { st.botShield -= dt; if (st.botShield <= 0) { const bots = mages.filter((m) => !m.human && m.hp > 0); if (bots.length) shield(bots[Math.random() * bots.length | 0]); } }
       if (S.mode !== 'after') return; for (const p of players.values()) { const m = mages[p.mi]; if (m && m.hp > 0 && m.hp >= m.hpBefore) p.score += 40; } sendMe();
+      const left = st.salvo ? st.salvo.n - st.salvo.i : 0;
+      if (left > 0 && alive() * 2 >= mages.length) { st.b = 'wait'; st.wait = 1.8; S.msg = `ยังไม่จบ! อีก ${left} ท่า`; fx('growl', { g: 0.8 }); return; }
+      st.salvo = null;
       st.b = 'breath'; st.wait = 2.5; return;
     }
     if (st.b === 'breath') {
