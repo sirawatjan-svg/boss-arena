@@ -10,10 +10,11 @@ const Rite = (() => {
     const cols = Math.max(8, Math.ceil(n / 4)), rows = Math.ceil(n / cols), row = Math.floor(i / cols), inRow = row === rows - 1 ? n - row * cols : cols, col = i - row * cols, gap = Math.min(76, 592 / cols);
     return [CX + (col - (inRow - 1) / 2) * gap + (row % 2 ? gap * 0.22 : -gap * 0.22), 318 - (rows - 1 - row) * 34];
   }
-  function beam(q, now, x, y, col, k, phase) {
+  function beam(q, now, x, y, col, k, phase, lite) {
     const wave = (u) => Math.sin(u * 11 - now * 14 + phase) * 4 * Math.sin(u * Math.PI);
     const path = () => { q.beginPath(); for (let i = 0; i <= 12; i++) { const u = i / 12; q.lineTo(x + (CX - x) * u + wave(u), y + (CY - y) * u + wave(u) * 0.5); } };
     q.save(); q.globalCompositeOperation = 'lighter'; q.lineCap = 'round';
+    if (lite) { path(); q.strokeStyle = col; q.globalAlpha = 0.75 * k; q.lineWidth = 6; q.stroke(); q.strokeStyle = '#fff'; q.lineWidth = 1.6; q.stroke(); q.restore(); return; }   // ยิงพร้อมกันหลายคน วาดแบบเบาเครื่อง
     path(); q.strokeStyle = col; q.globalAlpha = 0.45 * k; q.lineWidth = 11; q.stroke(); q.globalAlpha = 0.9 * k; q.lineWidth = 5; q.stroke(); path(); q.strokeStyle = '#fff'; q.lineWidth = 1.8; q.stroke();
     q.globalAlpha = 1; Gate.glow(q, x, y, 14, col, k); Gate.glow(q, CX + Math.sin(now * 9 + phase) * 8, CY + Math.cos(now * 7 + phase) * 8, 22, col, 0.8 * k);
     q.restore();
@@ -27,7 +28,8 @@ const Rite = (() => {
   function crowd(q, now, dt, sheets, classes, list, won) {
     const at = list.map((m, i) => { let c = recs.get(m); if (!c) recs.set(m, c = { s: 1 }); const left = (c.until || 0) - now, fire = left > 0; c.s += ((fire ? (swallow.firing > 6 ? 1.35 : 1.75) : 1) - c.s) * Math.min(1, dt * 9); const [x, y] = spot(i, list.length); return { m, c, x, y, fire, k: Math.min(1, left * 2) }; });
     swallow.firing = at.filter((p) => p.fire).length;
-    for (const p of at) if (p.fire) beam(q, now, p.x + 11 * p.c.s, p.y - 30 * p.c.s, classes[p.m.el].col, p.k, p.x);
+    for (const p of at) if (p.fire) beam(q, now, p.x + 11 * p.c.s, p.y - 30 * p.c.s, classes[p.m.el].col, p.k, p.x, swallow.firing > 8);
+    if (swallow.firing > 8) Gate.glow(q, CX, CY, 60, '#fff0b0', 0.8);
     const names = [], busy = at.filter((p) => p.fire).length;
     for (const p of [...at].sort((u, v) => (u.fire - v.fire) || (u.y - v.y))) {
       const { m, c, x, y, fire } = p, s = 0.36 * c.s, col = classes[m.el].col, bob = fire ? Math.sin(now * 18 + x) * 1.2 : Math.sin(now * 2.6 + x) * 0.8;
@@ -56,7 +58,7 @@ const Rite = (() => {
     cracks(q, st.cracks || 0);
     if (st.recoil > 0) { const z = 1 - st.recoil / 1.6; q.save(); q.globalCompositeOperation = 'lighter'; q.globalAlpha = 1 - z; q.strokeStyle = '#fff0b0'; q.lineWidth = 6 * (1 - z) + 1; q.beginPath(); q.arc(CX, CY, 40 + z * 260, 0, 7); q.stroke(); Gate.glow(q, CX, CY, 150, '#ffe890', 1 - z); q.restore(); }
     if (st.atk || st.danger) { const p = 0.5 + 0.5 * Math.sin(now * (st.atk && st.atk.t < 5 ? 14 : 7)), gr = q.createRadialGradient(320, 180, 130, 320, 180, 380); gr.addColorStop(0, 'rgba(200,0,30,0)'); gr.addColorStop(1, 'rgba(220,0,30,' + (0.25 + p * 0.35) + ')'); q.fillStyle = gr; q.fillRect(0, 0, 640, 360); }
-    hole(q, now, st.hole || 0, CX, CY);
+    hole(q, now, (st.hole || 0) * (1 - Math.min(0.25, (swallow.firing || 0) * 0.02)), CX, CY);   // ลำแสงช่วยกันดันหลุมดำให้หดลง
     if (st.count > 0) { const f = 1 - (now % 1), s = 46 + f * 14; q.save(); q.font = '900 ' + s + 'px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineWidth = 6; q.strokeStyle = '#1a0008'; q.strokeText(st.count, CX, CY); q.fillStyle = st.count <= 3 ? '#ff4060' : '#ffffff'; q.fillText(st.count, CX, CY); q.restore(); }
     if (sheets && st.actors) crowd(q, now, dt, sheets, classes, st.actors, st.won || new Set());
   }
